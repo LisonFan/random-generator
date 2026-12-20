@@ -5,28 +5,96 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>随机生成器</title>
-  <meta name="theme-color" content="#18201f">
+  <meta name="theme-color" content="#F4F6FA" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#090F1A" media="(prefers-color-scheme: dark)">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Crect x='2.5' y='2.5' width='7.5' height='7.5' rx='1.5' fill='%230047FF'/%3E%3Crect x='14' y='2.5' width='7.5' height='7.5' rx='1.5' stroke='%230047FF' stroke-width='2'/%3E%3Crect x='2.5' y='14' width='7.5' height='7.5' rx='1.5' stroke='%230047FF' stroke-width='2'/%3E%3Ccircle cx='17.75' cy='17.75' r='3.75' fill='%230047FF'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/vue/3.4.21/vue.global.prod.min.js"></script>
   <style>
     :root {
       color-scheme: light;
-      --page: #ebece5;
-      --surface: #ffffff;
-      --surface-soft: #f4f5ef;
-      --surface-strong: #e9ebe3;
-      --ink: #18201f;
-      --muted: #6d7671;
-      --line: #dfe2d9;
-      --accent: #ff6b3d;
-      --accent-hover: #ed5830;
-      --accent-soft: #fff0e9;
-      --sidebar: #18201f;
-      --sidebar-muted: #a4aea8;
-      --success: #2f9c69;
-      --shadow: 0 28px 70px rgba(32, 42, 38, 0.14);
+      --font-sans: "Plus Jakarta Sans", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+      /* Strictly 3 body font sizes below H1 and brand wordmark (all >= 14px) */
+      --text-display: clamp(1.5rem, 2.8vw, 2.125rem);
+      --text-body: 1rem;
+      --text-sm: 0.875rem;
+
+      /* Palette: Gallery Silver, Deep Marine Ink, International Klein Cobalt */
+      --bg: #F4F6FA;
+      --header-bg: rgba(244, 246, 250, 0.96);
+      --surface: #E7ECF4;
+      --surface-hover: #DDE4F0;
+      --surface-elevated: #FFFFFF;
+      --rule: #D0D9E6;
+      --ink: #0B1320;
+      --ink-muted: #4A586E;
+
+      /* Output stage: Deep Marine Ink contrast band */
+      --stage-bg: #0B1320;
+      --stage-border: #0B1320;
+      --stage-rule: rgba(255, 255, 255, 0.14);
+      --stage-ink: #FFFFFF;
+      --stage-muted: #9BAAC0;
+      --stage-btn-bg: rgba(255, 255, 255, 0.1);
+      --stage-btn-hover: rgba(255, 255, 255, 0.18);
+      --stage-btn-border: rgba(255, 255, 255, 0.2);
+
+      /* Deliberate Cobalt Accent */
+      --accent: #0047FF;
+      --accent-hover: #0038CC;
+      --accent-text: #0047FF;
+      --accent-ring: rgba(0, 71, 255, 0.26);
+
+      /* Optical token differentiation on dark stage */
+      --token-letter: #FFFFFF;
+      --token-digit: #7CC0FF;
+      --token-symbol: #5EEAD4;
+
+      /* Semantic strength colors (only for genuine strength meter state) */
+      --strength-weak: #F87171;
+      --strength-mid: #FBBF24;
+      --strength-strong: #34D399;
+      --strength-track: rgba(255, 255, 255, 0.16);
+
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+      --container: 1080px;
     }
 
-    * {
+    @media (prefers-color-scheme: dark) {
+      :root {
+        color-scheme: dark;
+        --bg: #090F1A;
+        --header-bg: rgba(9, 15, 26, 0.96);
+        --surface: #131D30;
+        --surface-hover: #1A2740;
+        --surface-elevated: #1D2B45;
+        --rule: #22324E;
+        --ink: #F1F5FA;
+        --ink-muted: #98A7BF;
+
+        --stage-bg: #101A2C;
+        --stage-border: #263959;
+        --stage-rule: rgba(255, 255, 255, 0.12);
+        --stage-ink: #FFFFFF;
+        --stage-muted: #98A7BF;
+        --stage-btn-bg: rgba(255, 255, 255, 0.08);
+        --stage-btn-hover: rgba(255, 255, 255, 0.15);
+        --stage-btn-border: rgba(255, 255, 255, 0.18);
+
+        --accent: #1D5EFF;
+        --accent-hover: #336EFF;
+        --accent-text: #78B1FF;
+        --accent-ring: rgba(59, 130, 255, 0.36);
+      }
+    }
+
+    *,
+    *::before,
+    *::after {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
@@ -34,25 +102,28 @@
 
     html {
       min-width: 320px;
-      background: var(--page);
+      background-color: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
     }
 
     body {
       min-height: 100vh;
       min-height: 100dvh;
-      padding: 32px;
-      font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background-color: var(--bg);
       color: var(--ink);
-      background:
-        radial-gradient(circle at 10% 10%, rgba(255, 107, 61, 0.12), transparent 28%),
-        radial-gradient(circle at 90% 86%, rgba(57, 126, 104, 0.12), transparent 30%),
-        var(--page);
+      font-size: var(--text-body);
+      line-height: 1.55;
+      overflow-x: clip;
     }
 
     button,
     input,
     select {
       font: inherit;
+      color: inherit;
     }
 
     button,
@@ -62,10 +133,8 @@
       -webkit-tap-highlight-color: transparent;
     }
 
-    button:focus-visible,
-    input:focus-visible,
-    select:focus-visible {
-      outline: 3px solid rgba(255, 107, 61, 0.32);
+    :focus-visible {
+      outline: 2px solid var(--accent);
       outline-offset: 3px;
     }
 
@@ -73,623 +142,778 @@
       display: none;
     }
 
-    #app {
-      min-height: calc(100vh - 64px);
-      min-height: calc(100dvh - 64px);
-      display: grid;
-      place-items: center;
-    }
-
-    .app-shell {
-      width: min(1040px, 100%);
-      min-height: 640px;
-      display: grid;
-      grid-template-columns: 240px minmax(0, 1fr);
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
       overflow: hidden;
-      background: var(--surface);
-      border: 1px solid rgba(24, 32, 31, 0.08);
-      border-radius: 28px;
-      box-shadow: var(--shadow);
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
     }
 
-    .sidebar {
-      min-width: 0;
+    .page-shell {
+      min-height: 100vh;
+      min-height: 100dvh;
       display: flex;
       flex-direction: column;
-      padding: 30px 22px 24px;
-      color: #fff;
-      background: var(--sidebar);
+    }
+
+    /* Single-line top navigation header */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background-color: var(--header-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--rule);
+      transition: background-color 180ms var(--ease-out), border-color 180ms var(--ease-out);
+    }
+
+    .header-inner {
+      width: min(var(--container), 100%);
+      margin-inline: auto;
+      padding-inline: 32px;
+      min-height: 68px;
+      display: flex;
+      align-items: stretch;
+      justify-content: space-between;
+      gap: 32px;
     }
 
     .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 0 8px 30px;
-    }
-
-    .brand-mark {
-      width: 42px;
-      height: 42px;
-      display: grid;
-      place-items: center;
-      border-radius: 13px;
-      color: var(--sidebar);
-      background: var(--accent);
-      font-size: 0.8rem;
-      font-weight: 900;
-      letter-spacing: -0.04em;
-      transform: rotate(-4deg);
-    }
-
-    .brand-copy strong {
-      display: block;
-      font-size: 0.98rem;
-      letter-spacing: 0.02em;
-    }
-
-    .brand-copy span {
-      display: block;
-      margin-top: 2px;
-      color: var(--sidebar-muted);
-      font-size: 0.72rem;
-    }
-
-    .nav-label {
-      padding: 0 10px 10px;
-      color: #707b76;
-      font-size: 0.66rem;
-      font-weight: 800;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-    }
-
-    .tabs {
-      display: grid;
-      gap: 6px;
-    }
-
-    .tab {
-      width: 100%;
-      display: grid;
-      grid-template-columns: 38px 1fr;
+      display: inline-flex;
       align-items: center;
       gap: 11px;
-      padding: 10px;
-      border: 1px solid transparent;
-      border-radius: 13px;
-      color: var(--sidebar-muted);
-      background: transparent;
-      text-align: left;
-      cursor: pointer;
-      transition: color 160ms ease, background 160ms ease, transform 160ms ease;
+      flex-shrink: 0;
+      color: var(--ink);
+      text-decoration: none;
+      padding-block: 16px;
     }
 
-    .tab:hover {
-      color: #fff;
-      background: rgba(255, 255, 255, 0.06);
-      transform: translateX(2px);
+    .brand-glyph {
+      width: 24px;
+      height: 24px;
+      flex-shrink: 0;
+      color: var(--accent-text);
     }
 
-    .tab.active {
-      color: #fff;
-      background: rgba(255, 255, 255, 0.1);
-      border-color: rgba(255, 255, 255, 0.06);
-    }
-
-    .tab-icon {
-      width: 38px;
-      height: 38px;
-      display: grid;
-      place-items: center;
-      border-radius: 10px;
-      color: #d6dcd8;
-      background: rgba(255, 255, 255, 0.08);
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 0.74rem;
-      font-weight: 800;
-    }
-
-    .tab.active .tab-icon {
-      color: var(--sidebar);
-      background: var(--accent);
-    }
-
-    .tab-copy strong,
-    .tab-copy small {
-      display: block;
-    }
-
-    .tab-copy strong {
-      font-size: 0.86rem;
-      font-weight: 650;
-    }
-
-    .tab-copy small {
-      margin-top: 2px;
-      color: #74807a;
-      font-size: 0.66rem;
-    }
-
-    .tab.active .tab-copy small {
-      color: #aeb8b2;
-    }
-
-    .sidebar-footer {
-      margin-top: auto;
-      padding: 20px 10px 2px;
-      border-top: 1px solid rgba(255, 255, 255, 0.08);
-      color: var(--sidebar-muted);
-      font-size: 0.7rem;
-      line-height: 1.55;
-    }
-
-    .privacy-status {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 4px;
-      color: #e9eeeb;
-      font-weight: 650;
-    }
-
-    .status-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: #50d28b;
-      box-shadow: 0 0 0 4px rgba(80, 210, 139, 0.12);
-    }
-
-    .workspace {
-      min-width: 0;
-      padding: 46px 52px 42px;
-      background: var(--surface);
-    }
-
-    .workspace-header {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 24px;
-      margin-bottom: 34px;
-    }
-
-    .eyebrow {
-      display: block;
-      margin-bottom: 8px;
-      color: var(--accent);
-      font-size: 0.68rem;
-      font-weight: 850;
-      letter-spacing: 0.16em;
-      text-transform: uppercase;
-    }
-
-    .workspace-header h1 {
-      font-size: clamp(1.8rem, 4vw, 2.55rem);
-      line-height: 1.08;
-      letter-spacing: -0.045em;
-    }
-
-    .workspace-header p {
-      max-width: 520px;
-      margin-top: 10px;
-      color: var(--muted);
-      font-size: 0.88rem;
-      line-height: 1.6;
-    }
-
-    .header-badge {
-      flex: none;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 8px 11px;
-      border: 1px solid var(--line);
-      border-radius: 999px;
-      color: var(--muted);
-      background: var(--surface-soft);
-      font-size: 0.7rem;
+    .brand-title {
+      font-size: 1.1875rem;
       font-weight: 700;
+      letter-spacing: -0.025em;
+      line-height: 1;
       white-space: nowrap;
     }
 
-    .tool-content {
-      display: grid;
-      gap: 18px;
+    .tool-nav {
+      display: flex;
+      align-items: stretch;
+      gap: 6px;
+      min-width: 0;
     }
 
-    .result-card {
+    .nav-tab {
       position: relative;
-      overflow: hidden;
-      padding: 22px;
-      border: 1px solid var(--line);
-      border-radius: 20px;
-      background: var(--surface-soft);
+      display: inline-flex;
+      align-items: center;
+      padding: 0 12px;
+      border: 0;
+      background: transparent;
+      color: var(--ink-muted);
+      font-size: var(--text-body);
+      font-weight: 500;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: color 160ms var(--ease-out);
     }
 
-    .result-card::after {
+    .nav-tab::after {
       content: "";
       position: absolute;
-      right: -30px;
-      bottom: -42px;
-      width: 130px;
-      height: 130px;
-      border-radius: 50%;
-      border: 24px solid rgba(255, 107, 61, 0.06);
-      pointer-events: none;
+      left: 12px;
+      right: 12px;
+      bottom: -1px;
+      height: 2px;
+      background-color: var(--accent-text);
+      transform: scaleX(0);
+      transform-origin: center;
+      transition: transform 200ms var(--ease-out);
     }
 
-    .result-label {
-      position: relative;
-      z-index: 1;
-      display: block;
-      margin-bottom: 11px;
-      color: var(--muted);
-      font-size: 0.68rem;
-      font-weight: 800;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
+    .nav-tab:hover {
+      color: var(--ink);
     }
 
-    .result-row {
-      position: relative;
-      z-index: 1;
+    .nav-tab.active {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .nav-tab.active::after {
+      transform: scaleX(1);
+    }
+
+    /* Main workspace */
+    .workspace {
+      flex: 1;
+      width: min(var(--container), 100%);
+      margin-inline: auto;
+      padding: 32px 32px 36px;
+    }
+
+    .workspace-head {
+      margin-bottom: 28px;
+    }
+
+    .workspace-head h1 {
+      font-size: clamp(2rem, 4.2vw, 3.125rem);
+      font-weight: 700;
+      line-height: 1.08;
+      letter-spacing: -0.035em;
+      color: var(--ink);
+    }
+
+    .workspace-head p {
+      margin-top: 12px;
+      max-width: 60ch;
+      font-size: var(--text-body);
+      color: var(--ink-muted);
+      line-height: 1.6;
+    }
+
+    /* Deep Marine Ink output stage */
+    .output-stage {
+      background-color: var(--stage-bg);
+      border: 1px solid var(--stage-border);
+      border-radius: 10px;
+      color: var(--stage-ink);
+      overflow: hidden;
+    }
+
+    .output-band {
+      padding: 28px 32px;
+    }
+
+    .output-band + .output-band {
+      border-top: 1px solid var(--stage-rule);
+    }
+
+    .output-meta {
       display: flex;
       align-items: center;
+      justify-content: space-between;
       gap: 16px;
+      margin-bottom: 14px;
     }
 
-    .password-text {
-      min-width: 0;
-      flex: 1;
-      color: var(--ink);
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: clamp(1.08rem, 3vw, 1.48rem);
-      font-weight: 650;
-      letter-spacing: 0.025em;
-      overflow-wrap: anywhere;
+    .output-caption {
+      font-size: var(--text-sm);
+      font-weight: 500;
+      color: var(--stage-muted);
     }
 
-    .copy-btn {
-      flex: none;
-      padding: 10px 14px;
-      border: 1px solid var(--line);
-      border-radius: 11px;
-      color: var(--ink);
-      background: var(--surface);
-      font-size: 0.76rem;
-      font-weight: 750;
-      cursor: pointer;
-      transition: color 160ms ease, border-color 160ms ease, transform 160ms ease;
-    }
-
-    .copy-btn:hover {
-      color: var(--accent);
-      border-color: var(--accent);
-      transform: translateY(-1px);
-    }
-
-    .copy-btn:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-      transform: none;
-    }
-
-    .strength-wrap {
-      position: relative;
-      z-index: 1;
-      display: grid;
-      grid-template-columns: 1fr auto;
+    .strength-inline {
+      display: inline-flex;
       align-items: center;
       gap: 12px;
-      margin-top: 18px;
     }
 
-    .strength-bar {
-      height: 6px;
-      overflow: hidden;
-      border-radius: 99px;
-      background: var(--surface-strong);
+    .strength-segments {
+      display: inline-flex;
+      gap: 4px;
+      width: 84px;
     }
 
-    .strength-fill {
-      height: 100%;
-      border-radius: inherit;
-      transition: width 300ms ease, background 300ms ease;
+    .strength-seg {
+      flex: 1;
+      height: 5px;
+      border-radius: 2px;
+      background-color: var(--strength-track);
+      transition: background-color 200ms var(--ease-out);
     }
 
-    .strength-text {
-      min-width: 28px;
-      font-size: 0.72rem;
-      font-weight: 800;
+    .strength-label {
+      font-size: var(--text-sm);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      min-width: 32px;
       text-align: right;
     }
 
-    .controls-card {
-      padding: 22px;
-      border: 1px solid var(--line);
-      border-radius: 20px;
-      background: var(--surface);
-    }
-
-    .option-group {
-      margin-bottom: 22px;
-    }
-
-    .option-label {
+    .output-main {
       display: flex;
-      justify-content: space-between;
       align-items: center;
-      gap: 16px;
-      margin-bottom: 13px;
-      color: var(--ink);
-      font-size: 0.82rem;
-      font-weight: 700;
-    }
-
-    .value-chip {
-      min-width: 40px;
-      padding: 5px 9px;
-      border-radius: 8px;
-      color: var(--accent);
-      background: var(--accent-soft);
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 0.78rem;
-      font-weight: 800;
-      text-align: center;
-    }
-
-    .length-slider {
-      width: 100%;
-      height: 5px;
-      appearance: none;
-      -webkit-appearance: none;
-      border-radius: 99px;
-      outline: none;
-      background: var(--surface-strong);
-    }
-
-    .length-slider::-webkit-slider-thumb {
-      width: 20px;
-      height: 20px;
-      appearance: none;
-      -webkit-appearance: none;
-      border: 5px solid var(--surface);
-      border-radius: 50%;
-      background: var(--accent);
-      box-shadow: 0 0 0 1px var(--accent), 0 3px 8px rgba(255, 107, 61, 0.28);
-      cursor: grab;
-    }
-
-    .length-slider::-moz-range-thumb {
-      width: 11px;
-      height: 11px;
-      border: 5px solid var(--surface);
-      border-radius: 50%;
-      background: var(--accent);
-      box-shadow: 0 0 0 1px var(--accent);
-      cursor: grab;
-    }
-
-    .range-labels {
-      display: flex;
       justify-content: space-between;
-      margin-top: 9px;
-      color: var(--muted);
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 0.62rem;
+      gap: 24px;
     }
 
-    .section-label {
-      display: block;
-      margin-bottom: 11px;
-      color: var(--muted);
-      font-size: 0.7rem;
-      font-weight: 800;
-      letter-spacing: 0.08em;
+    .output-value {
+      min-width: 0;
+      flex: 1;
+      font-family: var(--font-mono);
+      font-size: var(--text-display);
+      font-weight: 500;
+      line-height: 1.3;
+      letter-spacing: 0.015em;
+      font-variant-numeric: tabular-nums;
+      color: var(--stage-ink);
+      overflow-wrap: anywhere;
+      cursor: pointer;
+      transition: opacity 160ms var(--ease-out);
     }
 
-    .checkbox-group {
+    .output-value.is-name {
+      font-family: var(--font-sans);
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    .output-value.is-pin {
+      letter-spacing: 0.22em;
+    }
+
+    .output-value.is-loading {
+      color: var(--stage-muted);
+    }
+
+    .output-value.is-pulse {
+      animation: valueReveal 180ms var(--ease-out);
+    }
+
+    @keyframes valueReveal {
+      from {
+        opacity: 0.45;
+        transform: translateY(4px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .token-letter {
+      color: var(--token-letter);
+    }
+
+    .token-digit {
+      color: var(--token-digit);
+    }
+
+    .token-symbol {
+      color: var(--token-symbol);
+    }
+
+    .copy-action {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 0 18px;
+      border: 1px solid var(--stage-btn-border);
+      border-radius: 8px;
+      background-color: var(--stage-btn-bg);
+      color: var(--stage-ink);
+      font-size: var(--text-sm);
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background-color 160ms var(--ease-out), border-color 160ms var(--ease-out), transform 160ms var(--ease-out);
+    }
+
+    .copy-action:hover:not(:disabled) {
+      background-color: var(--stage-btn-hover);
+      border-color: rgba(255, 255, 255, 0.36);
+      transform: translateY(-1px);
+    }
+
+    .copy-action:active:not(:disabled) {
+      transform: translateY(0);
+    }
+
+    .copy-action:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .copy-action svg {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+    }
+
+    /* Controls area: flat architectural layout on canvas with 1px rules */
+    .controls-panel {
+      margin-top: 32px;
+    }
+
+    .controls-split {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.18fr);
+      gap: 44px;
+      align-items: start;
+    }
+
+    .controls-two-col {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 10px;
-      margin-bottom: 20px;
+      gap: 32px;
+      align-items: start;
     }
 
-    .checkbox-item {
+    .control-block {
+      min-width: 0;
+    }
+
+    .control-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 14px;
+    }
+
+    .control-title {
+      font-size: var(--text-body);
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .control-sub {
+      font-size: var(--text-sm);
+      color: var(--ink-muted);
+    }
+
+    .length-readout {
+      font-family: var(--font-mono);
+      font-size: var(--text-body);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--accent-text);
+    }
+
+    /* Precision slider */
+    .slider-wrap {
+      padding-top: 6px;
+    }
+
+    .range-slider {
+      width: 100%;
+      height: 6px;
+      appearance: none;
+      -webkit-appearance: none;
+      border-radius: 999px;
+      background: var(--surface);
+      cursor: pointer;
+    }
+
+    .range-slider::-webkit-slider-thumb {
+      width: 22px;
+      height: 22px;
+      appearance: none;
+      -webkit-appearance: none;
+      border: 3px solid var(--accent);
+      border-radius: 50%;
+      background-color: var(--surface-elevated);
+      box-shadow: 0 2px 6px rgba(11, 19, 32, 0.16);
+      cursor: grab;
+      transition: transform 150ms var(--ease-out), border-color 150ms var(--ease-out);
+    }
+
+    .range-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.08);
+    }
+
+    .range-slider::-webkit-slider-thumb:active {
+      cursor: grabbing;
+      transform: scale(1.04);
+    }
+
+    .range-slider::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border: 3px solid var(--accent);
+      border-radius: 50%;
+      background-color: var(--surface-elevated);
+      box-shadow: 0 2px 6px rgba(11, 19, 32, 0.16);
+      cursor: grab;
+    }
+
+    .range-scale {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 10px;
+      font-family: var(--font-mono);
+      font-size: var(--text-sm);
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-muted);
+    }
+
+    /* Hairline switch grid (non-button controls, zero nested cards) */
+    .switch-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 28px;
+      border-top: 1px solid var(--rule);
+    }
+
+    .switch-row {
       position: relative;
       display: flex;
       align-items: center;
-      gap: 11px;
-      min-width: 0;
-      padding: 12px;
-      border: 1px solid var(--line);
-      border-radius: 13px;
-      background: var(--surface-soft);
+      justify-content: space-between;
+      gap: 14px;
+      padding: 14px 2px;
+      border-bottom: 1px solid var(--rule);
       cursor: pointer;
-      transition: border-color 160ms ease, background 160ms ease;
+      user-select: none;
     }
 
-    .checkbox-item.selected {
-      border-color: rgba(255, 107, 61, 0.55);
-      background: var(--accent-soft);
+    .switch-row:hover .switch-name {
+      color: var(--accent-text);
     }
 
-    .checkbox-item:has(input:focus-visible) {
-      outline: 3px solid rgba(255, 107, 61, 0.24);
-      outline-offset: 2px;
+    .switch-text {
+      min-width: 0;
     }
 
-    .checkbox-item input {
+    .switch-name {
+      display: block;
+      font-size: var(--text-body);
+      font-weight: 500;
+      color: var(--ink);
+      transition: color 160ms var(--ease-out);
+    }
+
+    .switch-hint {
+      display: block;
+      margin-top: 2px;
+      font-family: var(--font-mono);
+      font-size: var(--text-sm);
+      color: var(--ink-muted);
+    }
+
+    .switch-input {
       position: absolute;
       width: 1px;
       height: 1px;
       opacity: 0;
     }
 
-    .check-indicator {
-      width: 19px;
-      height: 19px;
-      flex: none;
-      display: grid;
-      place-items: center;
-      border: 1px solid #b8c0bb;
-      border-radius: 6px;
-      background: var(--surface);
+    .switch-track {
+      position: relative;
+      flex-shrink: 0;
+      width: 44px;
+      height: 26px;
+      border-radius: 999px;
+      background-color: var(--surface-hover);
+      transition: background-color 180ms var(--ease-out);
     }
 
-    .checkbox-item.selected .check-indicator {
-      border-color: var(--accent);
-      background: var(--accent);
-    }
-
-    .checkbox-item.selected .check-indicator::after {
+    .switch-track::after {
       content: "";
-      width: 8px;
-      height: 4px;
-      border-bottom: 2px solid #fff;
-      border-left: 2px solid #fff;
-      transform: translateY(-1px) rotate(-45deg);
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background-color: var(--surface-elevated);
+      box-shadow: 0 1px 3px rgba(11, 19, 32, 0.22);
+      transition: transform 180ms var(--ease-out);
     }
 
-    .checkbox-copy {
-      min-width: 0;
+    .switch-input:checked + .switch-track {
+      background-color: var(--accent);
     }
 
-    .checkbox-copy strong,
-    .checkbox-copy small {
-      display: block;
+    .switch-input:checked + .switch-track::after {
+      transform: translateX(18px);
     }
 
-    .checkbox-copy strong {
-      color: var(--ink);
-      font-size: 0.78rem;
+    .switch-row:has(.switch-input:focus-visible) .switch-track {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
     }
 
-    .checkbox-copy small {
-      margin-top: 2px;
-      color: var(--muted);
-      font-size: 0.66rem;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    /* Connected segmented control (radio-backed) */
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      padding: 4px;
+      border-radius: 8px;
+      background-color: var(--surface);
+      gap: 4px;
     }
 
-    .generate-btn {
-      width: 100%;
+    .segmented-option {
+      position: relative;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 9px;
-      padding: 13px 18px;
-      border: 0;
-      border-radius: 13px;
-      color: #fff;
-      background: var(--ink);
-      font-size: 0.86rem;
-      font-weight: 750;
+      min-height: 40px;
+      padding: 0 14px;
+      border-radius: 6px;
+      font-size: var(--text-body);
+      font-weight: 500;
+      color: var(--ink-muted);
       cursor: pointer;
-      box-shadow: 0 8px 20px rgba(24, 32, 31, 0.14);
-      transition: transform 160ms ease, background 160ms ease, box-shadow 160ms ease;
+      user-select: none;
+      transition: color 160ms var(--ease-out), background-color 160ms var(--ease-out), box-shadow 160ms var(--ease-out);
     }
 
-    .generate-btn span {
-      color: var(--accent);
-      font-size: 1rem;
+    .segmented-option input {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
     }
 
-    .generate-btn:hover {
-      background: #283331;
-      box-shadow: 0 12px 24px rgba(24, 32, 31, 0.2);
-      transform: translateY(-2px);
+    .segmented-option.active {
+      background-color: var(--surface-elevated);
+      color: var(--ink);
+      font-weight: 600;
+      box-shadow: 0 1px 3px rgba(11, 19, 32, 0.1);
     }
 
-    .generate-btn:disabled {
-      opacity: 0.55;
-      cursor: not-allowed;
-      box-shadow: none;
-      transform: none;
+    .segmented-option:has(input:focus-visible) {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
     }
 
-    .pin-display {
-      font-size: clamp(1.7rem, 5vw, 2.45rem);
-      letter-spacing: 0.18em;
-    }
-
-    .info-text {
-      display: flex;
-      align-items: center;
-      gap: 9px;
-      padding: 12px 14px;
-      border: 1px dashed var(--line);
-      border-radius: 12px;
-      color: var(--muted);
-      background: var(--surface-soft);
-      font-size: 0.74rem;
-      line-height: 1.5;
-    }
-
-    .info-text::before {
-      content: "i";
-      width: 18px;
-      height: 18px;
-      flex: none;
-      display: grid;
-      place-items: center;
-      border-radius: 50%;
-      color: var(--surface);
-      background: var(--muted);
-      font-family: Georgia, serif;
-      font-size: 0.72rem;
-      font-weight: 800;
-    }
-
-    .select-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px;
-      margin-bottom: 20px;
-    }
-
-    .select-field {
-      display: grid;
-      gap: 8px;
-      color: var(--muted);
-      font-size: 0.7rem;
-      font-weight: 750;
+    /* Native select with clean architectural styling */
+    .select-wrap {
+      position: relative;
     }
 
     .select-input {
       width: 100%;
-      padding: 11px 36px 11px 12px;
-      border: 1px solid var(--line);
-      border-radius: 11px;
+      min-height: 48px;
+      padding: 0 42px 0 14px;
+      appearance: none;
+      -webkit-appearance: none;
+      border: 1px solid var(--rule);
+      border-radius: 8px;
+      background-color: var(--surface-elevated);
       color: var(--ink);
-      background: var(--surface-soft);
-      font-size: 0.78rem;
+      font-size: var(--text-body);
       cursor: pointer;
+      transition: border-color 160ms var(--ease-out);
     }
 
-    .results-stack {
-      display: grid;
+    .select-input.is-mono {
+      font-family: var(--font-mono);
+    }
+
+    .select-input:hover {
+      border-color: var(--ink-muted);
+    }
+
+    .select-chevron {
+      position: absolute;
+      right: 14px;
+      top: 50%;
+      width: 16px;
+      height: 16px;
+      color: var(--ink-muted);
+      pointer-events: none;
+      transform: translateY(-50%);
+    }
+
+    /* Action bar with single primary CTA */
+    .action-bar {
+      margin-top: 32px;
+      padding-top: 24px;
+      border-top: 1px solid var(--rule);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    .action-bar.is-compact {
+      margin-top: 24px;
+      padding-top: 0;
+      border-top: 0;
+    }
+
+    .primary-cta {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       gap: 10px;
+      min-height: 48px;
+      padding: 0 26px;
+      border: 0;
+      border-radius: 8px;
+      background-color: var(--accent);
+      color: #FFFFFF;
+      font-size: var(--text-body);
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 160ms var(--ease-out), transform 160ms var(--ease-out);
     }
 
+    .primary-cta:hover:not(:disabled) {
+      background-color: var(--accent-hover);
+      transform: translateY(-1px);
+    }
+
+    .primary-cta:active:not(:disabled) {
+      transform: translateY(0);
+    }
+
+    .primary-cta:disabled {
+      opacity: 0.52;
+      cursor: not-allowed;
+    }
+
+    .primary-cta svg {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+      transition: transform 220ms var(--ease-out);
+    }
+
+    .primary-cta:hover:not(:disabled) svg {
+      transform: rotate(35deg);
+    }
+
+    .action-note {
+      font-size: var(--text-sm);
+      color: var(--ink-muted);
+      line-height: 1.55;
+      max-width: 58ch;
+    }
+
+    /* Recent session ledger (flat hairline rows below the fold) */
+    .history-section {
+      margin-top: 56px;
+      padding-top: 32px;
+      border-top: 1px solid var(--rule);
+    }
+
+    .history-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .history-head h2 {
+      font-size: var(--text-body);
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .text-link-action {
+      border: 0;
+      background: transparent;
+      color: var(--ink-muted);
+      font-size: var(--text-sm);
+      font-weight: 500;
+      cursor: pointer;
+      padding: 4px 0;
+      transition: color 160ms var(--ease-out);
+    }
+
+    .text-link-action:hover {
+      color: var(--accent-text);
+    }
+
+    .history-list {
+      list-style: none;
+      border-top: 1px solid var(--rule);
+    }
+
+    .history-item {
+      display: grid;
+      grid-template-columns: 112px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 20px;
+      padding: 13px 2px;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .history-kind {
+      font-size: var(--text-sm);
+      color: var(--ink-muted);
+      white-space: nowrap;
+    }
+
+    .history-val {
+      min-width: 0;
+      font-family: var(--font-mono);
+      font-size: var(--text-body);
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+      overflow-wrap: anywhere;
+    }
+
+    .history-val.is-name {
+      font-family: var(--font-sans);
+    }
+
+    .history-copy {
+      border: 0;
+      background: transparent;
+      color: var(--accent-text);
+      font-size: var(--text-sm);
+      font-weight: 600;
+      padding: 6px 4px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: opacity 150ms var(--ease-out);
+    }
+
+    .history-copy:hover {
+      opacity: 0.78;
+    }
+
+    /* Footer */
+    .site-footer {
+      border-top: 1px solid var(--rule);
+    }
+
+    .footer-inner {
+      width: min(var(--container), 100%);
+      margin-inline: auto;
+      padding: 20px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      font-size: var(--text-sm);
+      color: var(--ink-muted);
+    }
+
+    /* Toast */
     .toast {
       position: fixed;
       left: 50%;
       bottom: 28px;
-      z-index: 9999;
-      padding: 12px 18px;
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: 999px;
-      color: #fff;
-      background: rgba(24, 32, 31, 0.94);
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2);
-      font-size: 0.78rem;
+      z-index: 90;
+      padding: 11px 18px;
+      border-radius: 8px;
+      background-color: var(--stage-bg);
+      border: 1px solid var(--stage-rule);
+      color: var(--stage-ink);
+      font-size: var(--text-sm);
+      font-weight: 500;
+      box-shadow: 0 12px 28px rgba(11, 19, 32, 0.24);
       opacity: 0;
       pointer-events: none;
-      transform: translate(-50%, 16px);
-      transition: opacity 200ms ease, transform 200ms ease;
+      transform: translate(-50%, 10px);
+      transition: opacity 180ms var(--ease-out), transform 180ms var(--ease-out);
     }
 
     .toast.show {
@@ -697,192 +921,101 @@
       transform: translate(-50%, 0);
     }
 
-    @media (max-width: 800px) {
-      body {
-        padding: 18px;
-      }
-
-      #app {
-        min-height: calc(100vh - 36px);
-        min-height: calc(100dvh - 36px);
-      }
-
-      .app-shell {
-        grid-template-columns: minmax(0, 1fr);
-      }
-
-      .sidebar {
-        padding: 20px;
+    /* Tablet & Mobile responsive adaptation */
+    @media (max-width: 860px) {
+      .header-inner {
+        padding-inline: 20px;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0;
+        min-height: 0;
       }
 
       .brand {
-        padding: 0 2px 18px;
+        padding: 16px 0 10px;
       }
 
-      .nav-label,
-      .sidebar-footer {
-        display: none;
-      }
-
-      .tabs {
-        grid-template-columns: repeat(6, minmax(64px, 1fr));
+      .tool-nav {
         overflow-x: auto;
-        padding-bottom: 2px;
         scrollbar-width: none;
+        margin-inline: -20px;
+        padding-inline: 16px;
+        gap: 0;
+        justify-content: space-between;
       }
 
-      .tabs::-webkit-scrollbar {
+      .tool-nav::-webkit-scrollbar {
         display: none;
       }
 
-      .tab {
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
-        padding: 9px 6px;
-        text-align: center;
+      .nav-tab {
+        padding: 10px 6px 12px;
+        font-size: var(--text-sm);
       }
 
-      .tab:hover {
-        transform: none;
-      }
-
-      .tab-icon {
-        width: 32px;
-        height: 32px;
-        margin: auto;
-      }
-
-      .tab-copy small {
-        display: none;
-      }
-
-      .tab-copy strong {
-        font-size: 0.68rem;
+      .nav-tab::after {
+        left: 6px;
+        right: 6px;
       }
 
       .workspace {
-        padding: 34px;
+        padding: 28px 20px 44px;
+      }
+
+      .controls-split,
+      .controls-two-col {
+        grid-template-columns: 1fr;
+        gap: 28px;
       }
     }
 
     @media (max-width: 560px) {
-      body {
-        padding: 0;
-        background: var(--surface);
+      .workspace-head {
+        margin-bottom: 22px;
       }
 
-      #app {
-        min-height: 100vh;
-        min-height: 100dvh;
-        display: block;
+      .output-band {
+        padding: 22px 20px;
       }
 
-      .app-shell {
-        min-height: 100vh;
-        min-height: 100dvh;
-        border: 0;
-        border-radius: 0;
-        box-shadow: none;
+      .output-main {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 16px;
       }
 
-      .sidebar {
-        padding: 18px 16px 14px;
+      .copy-action {
+        width: 100%;
       }
 
-      .tabs {
-        grid-template-columns: repeat(6, minmax(0, 1fr));
-        gap: 2px;
-      }
-
-      .tab {
-        padding-inline: 2px;
-      }
-
-      .tab-copy strong {
-        font-size: 0.62rem;
-      }
-
-      .brand-mark {
-        width: 36px;
-        height: 36px;
-      }
-
-      .brand {
-        padding-bottom: 14px;
-      }
-
-      .workspace {
-        padding: 28px 20px 30px;
-      }
-
-      .workspace-header {
-        margin-bottom: 24px;
-      }
-
-      .workspace-header p {
-        font-size: 0.8rem;
-      }
-
-      .header-badge {
-        display: none;
-      }
-
-      .result-card,
-      .controls-card {
-        padding: 18px;
-        border-radius: 16px;
-      }
-
-      .result-row {
-        align-items: flex-start;
-      }
-
-      .copy-btn {
-        padding: 8px 10px;
-      }
-
-      .checkbox-group,
-      .select-grid {
+      .switch-grid {
         grid-template-columns: 1fr;
       }
-    }
 
-    @media (prefers-color-scheme: dark) {
-      :root {
-        color-scheme: dark;
-        --page: #101514;
-        --surface: #1b2321;
-        --surface-soft: #222c29;
-        --surface-strong: #303b38;
-        --ink: #f2f4ef;
-        --muted: #9ca7a1;
-        --line: #34403d;
-        --accent-soft: #3a2923;
-        --sidebar: #111715;
-        --shadow: 0 28px 70px rgba(0, 0, 0, 0.34);
+      .action-bar {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 14px;
       }
 
-      .copy-btn {
-        background: #293330;
+      .primary-cta {
+        width: 100%;
       }
 
-      .generate-btn {
-        color: #18201f;
-        background: var(--accent);
-        box-shadow: 0 8px 20px rgba(255, 107, 61, 0.16);
+      .history-item {
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 6px 14px;
       }
 
-      .generate-btn span {
-        color: #18201f;
+      .history-kind {
+        grid-column: 1 / -1;
       }
 
-      .generate-btn:hover {
-        background: var(--accent-hover);
-      }
-
-      .info-text::before {
-        color: #18201f;
+      .footer-inner {
+        padding: 18px 20px;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 6px;
       }
     }
 
@@ -890,6 +1023,8 @@
       *,
       *::before,
       *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
         scroll-behavior: auto !important;
         transition-duration: 0.01ms !important;
       }
@@ -898,303 +1033,552 @@
 </head>
 
 <body>
-  <div id="app" v-cloak>
-    <main class="app-shell">
-      <aside class="sidebar">
-        <div class="brand">
-          <div class="brand-mark" aria-hidden="true">RG</div>
-          <div class="brand-copy">
-            <strong>Random Lab</strong>
-            <span>轻量随机工具箱</span>
-          </div>
-        </div>
+  <div id="app" class="page-shell" v-cloak>
+    <header class="site-header">
+      <div class="header-inner">
+        <a href="#workspace" class="brand" @click.prevent="tab = 'password'">
+          <svg class="brand-glyph" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <rect x="2.5" y="2.5" width="7.5" height="7.5" rx="1.5" fill="currentColor"></rect>
+            <rect x="14" y="2.5" width="7.5" height="7.5" rx="1.5" stroke="currentColor" stroke-width="2"></rect>
+            <rect x="2.5" y="14" width="7.5" height="7.5" rx="1.5" stroke="currentColor" stroke-width="2"></rect>
+            <circle cx="17.75" cy="17.75" r="3.75" fill="currentColor"></circle>
+          </svg>
+          <span class="brand-title">随机生成器</span>
+        </a>
 
-        <span class="nav-label">Generators</span>
-        <nav class="tabs" aria-label="生成器类型">
-          <button type="button" class="tab" :class="{ active: tab === 'password' }"
-            :aria-current="tab === 'password' ? 'page' : undefined" @click="tab = 'password'">
-            <span class="tab-icon" aria-hidden="true">Aa</span>
-            <span class="tab-copy"><strong>密码</strong><small>Password</small></span>
-          </button>
-          <button type="button" class="tab" :class="{ active: tab === 'username' }"
-            :aria-current="tab === 'username' ? 'page' : undefined" @click="tab = 'username'">
-            <span class="tab-icon" aria-hidden="true">ID</span>
-            <span class="tab-copy"><strong>用户名</strong><small>Username</small></span>
-          </button>
-          <button type="button" class="tab" :class="{ active: tab === 'englishName' }"
-            :aria-current="tab === 'englishName' ? 'page' : undefined" @click="tab = 'englishName'">
-            <span class="tab-icon" aria-hidden="true">EN</span>
-            <span class="tab-copy"><strong>英文名</strong><small>English name</small></span>
-          </button>
-          <button type="button" class="tab" :class="{ active: tab === 'pin' }"
-            :aria-current="tab === 'pin' ? 'page' : undefined" @click="tab = 'pin'">
-            <span class="tab-icon" aria-hidden="true">06</span>
-            <span class="tab-copy"><strong>数字密码</strong><small>PIN code</small></span>
-          </button>
-          <button type="button" class="tab" :class="{ active: tab === 'port' }"
-            :aria-current="tab === 'port' ? 'page' : undefined" @click="tab = 'port'">
-            <span class="tab-icon" aria-hidden="true">:#</span>
-            <span class="tab-copy"><strong>端口</strong><small>Network port</small></span>
-          </button>
-          <button type="button" class="tab" :class="{ active: tab === 'mac' }"
-            :aria-current="tab === 'mac' ? 'page' : undefined" @click="tab = 'mac'">
-            <span class="tab-icon" aria-hidden="true">MAC</span>
-            <span class="tab-copy"><strong>MAC 地址</strong><small>Hardware ID</small></span>
+        <nav class="tool-nav" aria-label="生成器切换">
+          <button v-for="item in navItems" :key="item.id" type="button" class="nav-tab"
+            :class="{ active: tab === item.id }" :aria-current="tab === item.id ? 'page' : undefined"
+            @click="tab = item.id">
+            {{ item.label }}
           </button>
         </nav>
+      </div>
+    </header>
 
-        <div class="sidebar-footer">
-          <div class="privacy-status"><span class="status-dot"></span>本地优先</div>
-          <p>生成内容不会被保存。</p>
-        </div>
-      </aside>
+    <main id="workspace" class="workspace">
+      <div class="workspace-head">
+        <h1>{{ activeTool.title }}</h1>
+        <p>{{ activeTool.description }}</p>
+      </div>
 
-      <section class="workspace">
-        <header class="workspace-header">
-          <div>
-            <span class="eyebrow">{{ activeTool.eyebrow }}</span>
-            <h1>{{ activeTool.title }}</h1>
-            <p>{{ activeTool.description }}</p>
-          </div>
-          <div class="header-badge"><span class="status-dot"></span>READY</div>
-        </header>
-
-        <div class="tool-content">
-          <!-- 自定义密码 -->
-          <template v-if="tab === 'password'">
-            <section class="result-card" aria-label="密码结果">
-              <span class="result-label">生成结果</span>
-              <div class="result-row">
-                <span class="password-text" aria-live="polite">{{ customPassword || '点击生成' }}</span>
-                <button type="button" class="copy-btn" @click="copy(customPassword)"
-                  :disabled="!customPassword">复制</button>
-              </div>
-              <div class="strength-wrap">
-                <div class="strength-bar" aria-hidden="true">
-                  <div class="strength-fill" :style="customStrengthStyle"></div>
+      <!-- 自定义密码 -->
+      <section v-if="tab === 'password'" aria-label="自定义密码工作区">
+        <div class="output-stage">
+          <div class="output-band">
+            <div class="output-meta">
+              <span class="output-caption">生成结果</span>
+              <div class="strength-inline" aria-label="密码强度">
+                <div class="strength-segments" aria-hidden="true">
+                  <span v-for="idx in 4" :key="idx" class="strength-seg"
+                    :style="idx <= strengthLevel ? { backgroundColor: customStrengthColor } : null"></span>
                 </div>
-                <p class="strength-text" :style="{ color: customStrengthColor }">{{ customStrengthText }}</p>
+                <span class="strength-label" :style="{ color: customStrengthColor }">{{ customStrengthText }}</span>
               </div>
-            </section>
-
-            <section class="controls-card" aria-label="密码设置">
-              <div class="option-group">
-                <div class="option-label">
-                  <label for="password-length">密码长度</label>
-                  <output class="value-chip">{{ length }}</output>
-                </div>
-                <input id="password-length" type="range" class="length-slider" v-model="length" min="6" max="32">
-                <div class="range-labels" aria-hidden="true"><span>6</span><span>32</span></div>
-              </div>
-
-              <span class="section-label">字符类型 · 每种至少包含一个</span>
-              <div class="checkbox-group">
-                <label class="checkbox-item" :class="{ selected: options.uppercase }">
-                  <input type="checkbox" v-model="options.uppercase">
-                  <span class="check-indicator" aria-hidden="true"></span>
-                  <span class="checkbox-copy"><strong>大写字母</strong><small>A — Z</small></span>
-                </label>
-                <label class="checkbox-item" :class="{ selected: options.lowercase }">
-                  <input type="checkbox" v-model="options.lowercase">
-                  <span class="check-indicator" aria-hidden="true"></span>
-                  <span class="checkbox-copy"><strong>小写字母</strong><small>a — z</small></span>
-                </label>
-                <label class="checkbox-item" :class="{ selected: options.numbers }">
-                  <input type="checkbox" v-model="options.numbers">
-                  <span class="check-indicator" aria-hidden="true"></span>
-                  <span class="checkbox-copy"><strong>数字</strong><small>0 — 9</small></span>
-                </label>
-                <label class="checkbox-item" :class="{ selected: options.symbols }">
-                  <input type="checkbox" v-model="options.symbols">
-                  <span class="check-indicator" aria-hidden="true"></span>
-                  <span class="checkbox-copy"><strong>特殊符号</strong><small>! @ # $</small></span>
-                </label>
-              </div>
-
-              <button type="button" class="generate-btn" @click="generateCustom">
-                <span aria-hidden="true">↻</span>生成新密码
-              </button>
-            </section>
-          </template>
-
-          <!-- 随机用户名 -->
-          <template v-if="tab === 'username'">
-            <section class="result-card" aria-label="用户名结果">
-              <span class="result-label">随机用户名</span>
-              <div class="result-row">
-                <span class="password-text" aria-live="polite">{{ username || '点击生成' }}</span>
-                <button type="button" class="copy-btn" @click="copy(username)" :disabled="!username">复制</button>
-              </div>
-            </section>
-
-            <section class="controls-card" aria-label="用户名设置">
-              <div class="option-group">
-                <div class="option-label">
-                  <label for="username-length">用户名长度</label>
-                  <output class="value-chip">{{ usernameLength }}</output>
-                </div>
-                <input id="username-length" type="range" class="length-slider" v-model="usernameLength" min="4" max="16">
-                <div class="range-labels" aria-hidden="true"><span>4</span><span>16</span></div>
-              </div>
-              <button type="button" class="generate-btn" @click="generateUsername">
-                <span aria-hidden="true">↻</span>生成用户名
-              </button>
-            </section>
-          </template>
-
-          <!-- 英文名 -->
-          <template v-if="tab === 'englishName'">
-            <div class="results-stack">
-              <section class="result-card" aria-label="英文全名结果">
-                <span class="result-label">标准全名</span>
-                <div class="result-row">
-                  <span class="password-text" aria-live="polite">{{ englishFullNameDisplay }}</span>
-                  <button type="button" class="copy-btn" @click="copy(englishFullName)"
-                    :disabled="!englishFullName || englishNameLoading">复制</button>
-                </div>
-              </section>
-              <section class="result-card" aria-label="英文账号名结果">
-                <span class="result-label">账号格式</span>
-                <div class="result-row">
-                  <span class="password-text" aria-live="polite">{{ englishDotNameDisplay }}</span>
-                  <button type="button" class="copy-btn" @click="copy(englishDotName)"
-                    :disabled="!englishDotName || englishNameLoading">复制</button>
-                </div>
-              </section>
             </div>
 
-            <p class="info-text">当前来源：{{ englishNameProviderText }}</p>
-
-            <section class="controls-card" aria-label="英文名设置">
-              <div class="select-grid">
-                <label class="select-field">性别
-                  <select v-model="englishGender" class="select-input">
-                    <option value="male">男</option>
-                    <option value="female">女</option>
-                  </select>
-                </label>
-                <label class="select-field">来源
-                  <select v-model="englishSource" class="select-input">
-                    <option value="auto">自动</option>
-                    <option value="randomuser">RandomUser</option>
-                    <option value="namefake">NameFake</option>
-                    <option value="fakerapi">FakerAPI</option>
-                    <option value="local">本地</option>
-                  </select>
-                </label>
+            <div class="output-main">
+              <div class="output-value" :class="{ 'is-pulse': pulseKey === 'password' }" title="点击复制密码"
+                @click="copy(customPassword, 'password')">
+                <span class="sr-only" aria-live="polite">{{ customPassword || '点击生成' }}</span>
+                <span v-if="customPassword" aria-hidden="true"><span v-for="(token, index) in passwordTokens"
+                    :key="index" :class="token.cls">{{ token.ch }}</span></span>
+                <span v-else aria-hidden="true">点击生成</span>
               </div>
-              <button type="button" class="generate-btn" @click="generateEnglishName" :disabled="englishNameLoading">
-                <span aria-hidden="true">↻</span>{{ englishNameLoading ? '生成中…' : '生成英文名' }}
+
+              <button type="button" class="copy-action" @click="copy(customPassword, 'password')"
+                :disabled="!customPassword">
+                <svg v-if="copiedKey === 'password'" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+                <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                </svg>
+                <span>{{ copiedKey === 'password' ? '已复制' : '复制' }}</span>
               </button>
-            </section>
-          </template>
+            </div>
+          </div>
+        </div>
 
-          <!-- 6 位数字密码 -->
-          <template v-if="tab === 'pin'">
-            <section class="result-card" aria-label="数字密码结果">
-              <span class="result-label">六位 PIN</span>
-              <div class="result-row">
-                <span class="password-text pin-display" aria-live="polite">{{ pinPassword || '------' }}</span>
-                <button type="button" class="copy-btn" @click="copy(pinPassword)" :disabled="!pinPassword">复制</button>
+        <div class="controls-panel">
+          <div class="controls-split">
+            <div class="control-block">
+              <div class="control-header">
+                <label for="password-length" class="control-title">密码长度</label>
+                <output for="password-length" class="length-readout">{{ length }} 位</output>
               </div>
-            </section>
-            <p class="info-text">适用于临时验证码、设备解锁码等低敏感场景</p>
-            <section class="controls-card">
-              <button type="button" class="generate-btn" @click="generatePin">
-                <span aria-hidden="true">↻</span>生成数字密码
-              </button>
-            </section>
-          </template>
-
-          <!-- 随机端口 -->
-          <template v-if="tab === 'port'">
-            <section class="result-card" aria-label="端口结果">
-              <span class="result-label">可用端口候选</span>
-              <div class="result-row">
-                <span class="password-text pin-display" aria-live="polite">{{ randomPort || '-----' }}</span>
-                <button type="button" class="copy-btn" @click="copy(randomPort)" :disabled="!randomPort">复制</button>
+              <div class="slider-wrap">
+                <input id="password-length" type="range" class="range-slider" v-model.number="length" min="6" max="32"
+                  :style="passwordSliderStyle">
+                <div class="range-scale" aria-hidden="true">
+                  <span>6</span>
+                  <span>19</span>
+                  <span>32</span>
+                </div>
               </div>
-            </section>
-            <p class="info-text">从 1024—65534 中随机选择，实际使用前请确认端口未被占用</p>
-            <section class="controls-card">
-              <button type="button" class="generate-btn" @click="generatePort">
-                <span aria-hidden="true">↻</span>生成随机端口
-              </button>
-            </section>
-          </template>
+            </div>
 
-          <!-- MAC 地址 -->
-          <template v-if="tab === 'mac'">
-            <section class="result-card" aria-label="MAC 地址结果">
-              <span class="result-label">随机 MAC 地址</span>
-              <div class="result-row">
-                <span class="password-text" aria-live="polite">{{ formattedMac || '点击生成' }}</span>
-                <button type="button" class="copy-btn" @click="copy(formattedMac)" :disabled="!macAddress">复制</button>
+            <div class="control-block">
+              <div class="control-header">
+                <span class="control-title">字符规则</span>
+                <span class="control-sub">每种已选类型至少包含一位</span>
               </div>
-            </section>
 
-            <section class="controls-card" aria-label="MAC 地址设置">
-              <div class="select-grid">
-                <label class="select-field">格式
-                  <select v-model="macFormat" class="select-input">
-                    <option value=":">00:10:FA:6E:38:4A</option>
-                    <option value="-">00-10-FA-6E-38-4A</option>
-                    <option value=".">0010.FA6E.384A</option>
-                    <option value="">0010FA6E384A</option>
-                  </select>
+              <div class="switch-grid">
+                <label class="switch-row">
+                  <span class="switch-text">
+                    <span class="switch-name">大写字母</span>
+                    <span class="switch-hint">A-Z</span>
+                  </span>
+                  <input type="checkbox" role="switch" class="switch-input" v-model="options.uppercase">
+                  <span class="switch-track" aria-hidden="true"></span>
                 </label>
-                <label class="select-field">字母大小写
-                  <select v-model="macCase" class="select-input">
-                    <option value="upper">大写</option>
-                    <option value="lower">小写</option>
-                  </select>
+
+                <label class="switch-row">
+                  <span class="switch-text">
+                    <span class="switch-name">小写字母</span>
+                    <span class="switch-hint">a-z</span>
+                  </span>
+                  <input type="checkbox" role="switch" class="switch-input" v-model="options.lowercase">
+                  <span class="switch-track" aria-hidden="true"></span>
+                </label>
+
+                <label class="switch-row">
+                  <span class="switch-text">
+                    <span class="switch-name">数字</span>
+                    <span class="switch-hint">0-9</span>
+                  </span>
+                  <input type="checkbox" role="switch" class="switch-input" v-model="options.numbers">
+                  <span class="switch-track" aria-hidden="true"></span>
+                </label>
+
+                <label class="switch-row">
+                  <span class="switch-text">
+                    <span class="switch-name">特殊符号</span>
+                    <span class="switch-hint">! @ # $</span>
+                  </span>
+                  <input type="checkbox" role="switch" class="switch-input" v-model="options.symbols">
+                  <span class="switch-track" aria-hidden="true"></span>
                 </label>
               </div>
-              <button type="button" class="generate-btn" @click="generateMac">
-                <span aria-hidden="true">↻</span>生成 MAC 地址
-              </button>
-            </section>
-          </template>
+            </div>
+          </div>
+
+          <div class="action-bar">
+            <button type="button" class="primary-cta" @click="generateCustom(true)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"
+                stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
+                <polyline points="21 3 21 9 15 9"></polyline>
+              </svg>
+              <span>生成新密码</span>
+            </button>
+            <p class="action-note">包含字母或数字时自动避免符号开头，按空格键可快速刷新。</p>
+          </div>
         </div>
       </section>
+
+      <!-- 随机用户名 -->
+      <section v-if="tab === 'username'" aria-label="随机用户名工作区">
+        <div class="output-stage">
+          <div class="output-band">
+            <div class="output-meta">
+              <span class="output-caption">随机用户名</span>
+              <span class="output-caption">{{ usernameLength }} 位小写字母</span>
+            </div>
+            <div class="output-main">
+              <div class="output-value" :class="{ 'is-pulse': pulseKey === 'username' }" aria-live="polite"
+                title="点击复制用户名" @click="copy(username, 'username')">
+                {{ username || '点击生成' }}
+              </div>
+              <button type="button" class="copy-action" @click="copy(username, 'username')" :disabled="!username">
+                <svg v-if="copiedKey === 'username'" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+                <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                </svg>
+                <span>{{ copiedKey === 'username' ? '已复制' : '复制' }}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="controls-panel">
+          <div class="control-block">
+            <div class="control-header">
+              <label for="username-length" class="control-title">用户名长度</label>
+              <output for="username-length" class="length-readout">{{ usernameLength }} 位</output>
+            </div>
+            <div class="slider-wrap">
+              <input id="username-length" type="range" class="range-slider" v-model.number="usernameLength" min="4"
+                max="16" :style="usernameSliderStyle">
+              <div class="range-scale" aria-hidden="true">
+                <span>4</span>
+                <span>10</span>
+                <span>16</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="action-bar">
+            <button type="button" class="primary-cta" @click="generateUsername(true)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"
+                stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
+                <polyline points="21 3 21 9 15 9"></polyline>
+              </svg>
+              <span>生成用户名</span>
+            </button>
+            <p class="action-note">仅由 a-z 纯小写字母组成，兼容各类注册表单限制。</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 英文名 -->
+      <section v-if="tab === 'englishName'" aria-label="英文名生成器工作区">
+        <div class="output-stage">
+          <div class="output-band">
+            <div class="output-meta">
+              <span class="output-caption">标准全名</span>
+              <span class="output-caption">当前来源：{{ englishNameProviderText }}</span>
+            </div>
+            <div class="output-main">
+              <div class="output-value is-name"
+                :class="{ 'is-loading': englishNameLoading, 'is-pulse': pulseKey === 'englishName' }"
+                aria-live="polite" title="点击复制标准全名" @click="copy(englishFullName, 'englishFull')">
+                {{ englishFullNameDisplay }}
+              </div>
+              <button type="button" class="copy-action" @click="copy(englishFullName, 'englishFull')"
+                :disabled="!englishFullName || englishNameLoading">
+                <svg v-if="copiedKey === 'englishFull'" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+                <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                </svg>
+                <span>{{ copiedKey === 'englishFull' ? '已复制' : '复制' }}</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="output-band">
+            <div class="output-meta">
+              <span class="output-caption">账号格式</span>
+              <span class="output-caption">小写点分形式</span>
+            </div>
+            <div class="output-main">
+              <div class="output-value"
+                :class="{ 'is-loading': englishNameLoading, 'is-pulse': pulseKey === 'englishName' }"
+                aria-live="polite" title="点击复制账号格式" @click="copy(englishDotName, 'englishDot')">
+                {{ englishDotNameDisplay }}
+              </div>
+              <button type="button" class="copy-action" @click="copy(englishDotName, 'englishDot')"
+                :disabled="!englishDotName || englishNameLoading">
+                <svg v-if="copiedKey === 'englishDot'" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+                <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                </svg>
+                <span>{{ copiedKey === 'englishDot' ? '已复制' : '复制' }}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="controls-panel">
+          <div class="controls-two-col">
+            <div class="control-block">
+              <div class="control-header">
+                <span class="control-title" id="gender-label">性别</span>
+              </div>
+              <div class="segmented" role="radiogroup" aria-labelledby="gender-label">
+                <label class="segmented-option" :class="{ active: englishGender === 'male' }">
+                  <input type="radio" name="english-gender" value="male" v-model="englishGender">
+                  <span>男</span>
+                </label>
+                <label class="segmented-option" :class="{ active: englishGender === 'female' }">
+                  <input type="radio" name="english-gender" value="female" v-model="englishGender">
+                  <span>女</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="control-block">
+              <div class="control-header">
+                <label for="english-source" class="control-title">数据来源</label>
+              </div>
+              <div class="select-wrap">
+                <select id="english-source" v-model="englishSource" class="select-input">
+                  <option value="auto">自动（优先在线接口）</option>
+                  <option value="randomuser">RandomUser</option>
+                  <option value="namefake">NameFake</option>
+                  <option value="fakerapi">FakerAPI</option>
+                  <option value="local">本地词库</option>
+                </select>
+                <svg class="select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="6 9 12 15 18 9"></polyline>
+                </svg>
+              </div>
+            </div>
+          </div>
+
+          <div class="action-bar">
+            <button type="button" class="primary-cta" @click="generateEnglishName(true)" :disabled="englishNameLoading">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"
+                stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
+                <polyline points="21 3 21 9 15 9"></polyline>
+              </svg>
+              <span>{{ englishNameLoading ? '生成中…' : '生成英文名' }}</span>
+            </button>
+            <p class="action-note">在线接口不可用时自动切换至本地词库。</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6 位数字密码 -->
+      <section v-if="tab === 'pin'" aria-label="六位数字密码工作区">
+        <div class="output-stage">
+          <div class="output-band">
+            <div class="output-meta">
+              <span class="output-caption">六位 PIN</span>
+              <span class="output-caption">000000 至 999999</span>
+            </div>
+            <div class="output-main">
+              <div class="output-value is-pin" :class="{ 'is-pulse': pulseKey === 'pin' }" aria-live="polite"
+                title="点击复制数字密码" @click="copy(pinPassword, 'pin')">
+                {{ pinPassword || '------' }}
+              </div>
+              <button type="button" class="copy-action" @click="copy(pinPassword, 'pin')" :disabled="!pinPassword">
+                <svg v-if="copiedKey === 'pin'" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+                <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                </svg>
+                <span>{{ copiedKey === 'pin' ? '已复制' : '复制' }}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="action-bar is-compact">
+          <button type="button" class="primary-cta" @click="generatePin(true)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"
+              stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
+              <polyline points="21 3 21 9 15 9"></polyline>
+            </svg>
+            <span>生成数字密码</span>
+          </button>
+          <p class="action-note">适用于临时验证码、设备解锁码等低敏感场景。</p>
+        </div>
+      </section>
+
+      <!-- 随机端口 -->
+      <section v-if="tab === 'port'" aria-label="随机端口工作区">
+        <div class="output-stage">
+          <div class="output-band">
+            <div class="output-meta">
+              <span class="output-caption">可用端口候选</span>
+              <span class="output-caption">TCP / UDP 非保留端口</span>
+            </div>
+            <div class="output-main">
+              <div class="output-value is-pin" :class="{ 'is-pulse': pulseKey === 'port' }" aria-live="polite"
+                title="点击复制端口" @click="copy(randomPort, 'port')">
+                {{ randomPort || '-----' }}
+              </div>
+              <button type="button" class="copy-action" @click="copy(randomPort, 'port')" :disabled="!randomPort">
+                <svg v-if="copiedKey === 'port'" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+                <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                </svg>
+                <span>{{ copiedKey === 'port' ? '已复制' : '复制' }}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="action-bar is-compact">
+          <button type="button" class="primary-cta" @click="generatePort(true)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"
+              stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
+              <polyline points="21 3 21 9 15 9"></polyline>
+            </svg>
+            <span>生成随机端口</span>
+          </button>
+          <p class="action-note">从 1024 至 65534 中随机选择，实际部署前请确认端口未被占用。</p>
+        </div>
+      </section>
+
+      <!-- MAC 地址 -->
+      <section v-if="tab === 'mac'" aria-label="MAC 地址工作区">
+        <div class="output-stage">
+          <div class="output-band">
+            <div class="output-meta">
+              <span class="output-caption">随机 MAC 地址</span>
+              <span class="output-caption">单播硬件地址</span>
+            </div>
+            <div class="output-main">
+              <div class="output-value" :class="{ 'is-pulse': pulseKey === 'mac' }" aria-live="polite"
+                title="点击复制 MAC 地址" @click="copy(formattedMac, 'mac')">
+                {{ formattedMac || '点击生成' }}
+              </div>
+              <button type="button" class="copy-action" @click="copy(formattedMac, 'mac')" :disabled="!macAddress">
+                <svg v-if="copiedKey === 'mac'" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+                <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                </svg>
+                <span>{{ copiedKey === 'mac' ? '已复制' : '复制' }}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="controls-panel">
+          <div class="controls-two-col">
+            <div class="control-block">
+              <div class="control-header">
+                <label for="mac-format" class="control-title">分隔格式</label>
+              </div>
+              <div class="select-wrap">
+                <select id="mac-format" v-model="macFormat" class="select-input is-mono">
+                  <option value=":">00:10:FA:6E:38:4A</option>
+                  <option value="-">00-10-FA-6E-38-4A</option>
+                  <option value=".">0010.FA6E.384A</option>
+                  <option value="">0010FA6E384A</option>
+                </select>
+                <svg class="select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="6 9 12 15 18 9"></polyline>
+                </svg>
+              </div>
+            </div>
+
+            <div class="control-block">
+              <div class="control-header">
+                <span class="control-title" id="mac-case-label">字母大小写</span>
+              </div>
+              <div class="segmented" role="radiogroup" aria-labelledby="mac-case-label">
+                <label class="segmented-option" :class="{ active: macCase === 'upper' }">
+                  <input type="radio" name="mac-case" value="upper" v-model="macCase">
+                  <span>大写</span>
+                </label>
+                <label class="segmented-option" :class="{ active: macCase === 'lower' }">
+                  <input type="radio" name="mac-case" value="lower" v-model="macCase">
+                  <span>小写</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="action-bar">
+            <button type="button" class="primary-cta" @click="generateMac(true)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"
+                stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
+                <polyline points="21 3 21 9 15 9"></polyline>
+              </svg>
+              <span>生成 MAC 地址</span>
+            </button>
+            <p class="action-note">首字节保持偶数位，符合标准单播 MAC 规范。</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 本次会话记录 -->
+      <section v-if="recentHistory.length" class="history-section" aria-label="本次生成记录">
+        <div class="history-head">
+          <h2>本次生成记录</h2>
+          <button type="button" class="text-link-action" @click="clearHistory">清空记录</button>
+        </div>
+        <ul class="history-list">
+          <li v-for="entry in recentHistory" :key="entry.id" class="history-item">
+            <span class="history-kind">{{ entry.kind }}</span>
+            <span class="history-val" :class="{ 'is-name': entry.isName }">{{ entry.value }}</span>
+            <button type="button" class="history-copy" @click="copy(entry.value, entry.id)">
+              {{ copiedKey === entry.id ? '已复制' : '复制' }}
+            </button>
+          </li>
+        </ul>
+      </section>
     </main>
+
+    <footer class="site-footer">
+      <div class="footer-inner">
+        <span>所有结果仅在当前浏览器内存中生成，刷新后自动清除，不会上传或保存。</span>
+        <span>点击输出文本可直接复制</span>
+      </div>
+    </footer>
 
     <div class="toast" :class="{ show: showToast }" role="status" aria-live="polite">{{ toastMessage }}</div>
   </div>
 
   <script>
-    const { createApp, ref, computed, reactive, watch } = Vue
+    const { createApp, ref, computed, reactive, watch, onMounted, onBeforeUnmount } = Vue
+
+    const NAV_ITEMS = [
+      { id: 'password', label: '密码' },
+      { id: 'username', label: '用户名' },
+      { id: 'englishName', label: '英文名' },
+      { id: 'pin', label: '数字密码' },
+      { id: 'port', label: '端口' },
+      { id: 'mac', label: 'MAC 地址' }
+    ]
 
     const TOOL_META = {
       password: {
-        eyebrow: 'PASSWORD STUDIO',
         title: '自定义密码',
-        description: '组合长度与字符类型，快速生成符合规则的随机密码。'
+        description: '按所需长度与字符规则即时生成高强度随机密码，全程在浏览器本地完成。'
       },
       username: {
-        eyebrow: 'IDENTITY MAKER',
         title: '随机用户名',
-        description: '生成简洁的小写字母用户名，长度由你控制。'
+        description: '生成简洁的小写字母用户名，自由设定字符长度。'
       },
       englishName: {
-        eyebrow: 'NAME EXPLORER',
         title: '英文名生成器',
-        description: '获得标准英文全名，以及适合账号使用的点分格式。'
+        description: '同步获得标准英文全名与点分小写账号格式，支持按性别与来源切换。'
       },
       pin: {
-        eyebrow: 'PIN GENERATOR',
         title: '六位数字密码',
-        description: '即时生成一组随机的六位数字组合。'
+        description: '即时生成一组随机六位数字组合，适合临时验证码或快速解锁。'
       },
       port: {
-        eyebrow: 'NETWORK TOOL',
         title: '随机端口',
-        description: '从非系统保留端口范围中抽取一个候选值。'
+        description: '在非系统保留端口范围内抽取候选端口号，便于服务配置与测试。'
       },
       mac: {
-        eyebrow: 'HARDWARE ID',
         title: 'MAC 地址生成器',
-        description: '按指定分隔格式和大小写生成随机 MAC 地址。'
+        description: '按指定分隔格式与字母大小写生成符合单播规范的随机 MAC 地址。'
       }
     }
 
@@ -1241,6 +1625,7 @@
 
     createApp({
       setup() {
+        const navItems = NAV_ITEMS
         const tab = ref('password')
         const customPassword = ref('')
         const pinPassword = ref('')
@@ -1258,6 +1643,15 @@
         const usernameLength = ref(8)
         const showToast = ref(false)
         const toastMessage = ref('')
+        const copiedKey = ref('')
+        const pulseKey = ref('')
+        const recentHistory = ref([])
+
+        let toastTimer = null
+        let copiedTimer = null
+        let pulseTimer = null
+        let historySeq = 0
+
         const activeTool = computed(() => TOOL_META[tab.value])
 
         const options = reactive({
@@ -1273,6 +1667,49 @@
           numbers: '0123456789',
           symbols: '!@#$'
         }
+
+        const triggerPulse = (key) => {
+          pulseKey.value = ''
+          clearTimeout(pulseTimer)
+          requestAnimationFrame(() => {
+            pulseKey.value = key
+            pulseTimer = setTimeout(() => {
+              pulseKey.value = ''
+            }, 220)
+          })
+        }
+
+        const recordHistory = (kind, value, isName = false) => {
+          if (!value) return
+          const existing = recentHistory.value[0]
+          if (existing && existing.value === value && existing.kind === kind) return
+          recentHistory.value = [
+            { id: `h-${++historySeq}`, kind, value, isName },
+            ...recentHistory.value.filter((item) => !(item.kind === kind && item.value === value))
+          ].slice(0, 6)
+        }
+
+        const clearHistory = () => {
+          recentHistory.value = []
+        }
+
+        const sliderTrackStyle = (value, min, max) => {
+          const pct = ((Number(value) - min) / (max - min)) * 100
+          return {
+            background: `linear-gradient(to right, var(--accent) 0%, var(--accent) ${pct}%, var(--surface) ${pct}%, var(--surface) 100%)`
+          }
+        }
+
+        const passwordSliderStyle = computed(() => sliderTrackStyle(length.value, 6, 32))
+        const usernameSliderStyle = computed(() => sliderTrackStyle(usernameLength.value, 4, 16))
+
+        const passwordTokens = computed(() =>
+          Array.from(customPassword.value || '').map((ch) => {
+            if (/[0-9]/.test(ch)) return { ch, cls: 'token-digit' }
+            if (charSets.symbols.includes(ch)) return { ch, cls: 'token-symbol' }
+            return { ch, cls: 'token-letter' }
+          })
+        )
 
         const normalizeNameSegment = (value) =>
           String(value || '')
@@ -1304,7 +1741,7 @@
           englishNameParts.value ? formatEnglishName(englishNameParts.value, 'dotLower') : ''
         )
 
-        const generateCustom = () => {
+        const generateCustom = (logHistory = false) => {
           let chars = ''
           let charsNoSymbols = ''
           const requiredChars = []
@@ -1342,28 +1779,57 @@
           }
 
           customPassword.value = result.join('')
+          if (logHistory) {
+            triggerPulse('password')
+            recordHistory('自定义密码', customPassword.value)
+          }
         }
 
-        const generatePin = () => {
+        watch([length, () => options.uppercase, () => options.lowercase, () => options.numbers, () => options.symbols], () => {
+          const hasAny = options.uppercase || options.lowercase || options.numbers || options.symbols
+          if (hasAny) {
+            generateCustom(false)
+            triggerPulse('password')
+          }
+        })
+
+        const generatePin = (logHistory = false) => {
           let result = ''
           for (let i = 0; i < 6; i++) {
             result += Math.floor(Math.random() * 10)
           }
           pinPassword.value = result
+          if (logHistory) {
+            triggerPulse('pin')
+            recordHistory('数字密码', pinPassword.value)
+          }
         }
 
-        const generatePort = () => {
+        const generatePort = (logHistory = false) => {
           randomPort.value = String(Math.floor(Math.random() * (65534 - 1024 + 1)) + 1024)
+          if (logHistory) {
+            triggerPulse('port')
+            recordHistory('随机端口', randomPort.value)
+          }
         }
 
-        const generateUsername = () => {
+        const generateUsername = (logHistory = false) => {
           const chars = 'abcdefghijklmnopqrstuvwxyz'
           let result = ''
           for (let i = 0; i < usernameLength.value; i++) {
             result += chars.charAt(Math.floor(Math.random() * chars.length))
           }
           username.value = result
+          if (logHistory) {
+            triggerPulse('username')
+            recordHistory('用户名', username.value)
+          }
         }
+
+        watch(usernameLength, () => {
+          generateUsername(false)
+          triggerPulse('username')
+        })
 
         const englishFullNameDisplay = computed(() => {
           if (englishNameLoading.value) return '生成中…'
@@ -1380,7 +1846,7 @@
             randomuser: 'RandomUser',
             namefake: 'NameFake',
             fakerapi: 'FakerAPI',
-            local: '本地'
+            local: '本地词库'
           }
           return map[englishNameProvider.value] || '未知'
         })
@@ -1419,7 +1885,7 @@
         }
 
         let englishNameReq = 0
-        const generateEnglishName = async () => {
+        const generateEnglishName = async (logHistory = false) => {
           const reqId = ++englishNameReq
           const gender = englishGender.value === 'female' ? 'female' : 'male'
           const source = englishSource.value
@@ -1447,6 +1913,10 @@
                 if (reqId !== englishNameReq) return
                 englishNameParts.value = { first: data.first, last: data.last }
                 englishNameProvider.value = data.provider
+                if (logHistory) {
+                  triggerPulse('englishName')
+                  recordHistory('英文名', formatEnglishName(data, 'full'), true)
+                }
                 if (source === 'namefake' && data.provider !== 'namefake') {
                   toast('NameFake 获取失败，已回退本地')
                 }
@@ -1462,9 +1932,9 @@
           }
         }
 
-        watch([englishGender, englishSource], () => generateEnglishName())
+        watch([englishGender, englishSource], () => generateEnglishName(false))
 
-        const generateMac = () => {
+        const generateMac = (logHistory = false) => {
           const hex = '0123456789ABCDEF'
           let bytes = []
           for (let i = 0; i < 6; i++) {
@@ -1475,6 +1945,10 @@
             bytes.push(byte)
           }
           macAddress.value = bytes.join('')
+          if (logHistory) {
+            triggerPulse('mac')
+            recordHistory('MAC 地址', formattedMac.value)
+          }
         }
 
         const formattedMac = computed(() => {
@@ -1501,10 +1975,18 @@
           return Math.min(score, 100)
         })
 
+        const strengthLevel = computed(() => {
+          if (!customPassword.value) return 0
+          if (customStrength.value < 40) return 1
+          if (customStrength.value < 70) return 2
+          if (customStrength.value < 90) return 3
+          return 4
+        })
+
         const customStrengthColor = computed(() => {
-          if (customStrength.value < 40) return '#e74c3c'
-          if (customStrength.value < 70) return '#f39c12'
-          return '#27ae60'
+          if (customStrength.value < 40) return 'var(--strength-weak)'
+          if (customStrength.value < 70) return 'var(--strength-mid)'
+          return 'var(--strength-strong)'
         })
 
         const customStrengthText = computed(() => {
@@ -1514,41 +1996,95 @@
           return '强'
         })
 
-        const customStrengthStyle = computed(() => ({
-          width: `${customStrength.value}%`,
-          background: customStrengthColor.value
-        }))
-
         const toast = (msg) => {
           toastMessage.value = msg
           showToast.value = true
-          setTimeout(() => showToast.value = false, 2000)
+          clearTimeout(toastTimer)
+          toastTimer = setTimeout(() => {
+            showToast.value = false
+          }, 2000)
         }
 
-        const copy = async (text) => {
+        const copy = async (text, key = '') => {
           if (!text) return
+          let succeeded = false
           try {
-            await navigator.clipboard.writeText(text)
-            toast('已复制到剪贴板')
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              await navigator.clipboard.writeText(text)
+              succeeded = true
+            }
           } catch {
+            succeeded = false
+          }
+
+          if (!succeeded) {
+            try {
+              const area = document.createElement('textarea')
+              area.value = text
+              area.setAttribute('readonly', '')
+              area.style.position = 'fixed'
+              area.style.opacity = '0'
+              document.body.appendChild(area)
+              area.select()
+              succeeded = document.execCommand('copy')
+              document.body.removeChild(area)
+            } catch {
+              succeeded = false
+            }
+          }
+
+          if (succeeded) {
+            if (key) {
+              copiedKey.value = key
+              clearTimeout(copiedTimer)
+              copiedTimer = setTimeout(() => {
+                copiedKey.value = ''
+              }, 1600)
+            }
+            toast('已复制到剪贴板')
+          } else {
             toast('复制失败')
           }
         }
 
-        generateCustom()
-        generatePin()
-        generatePort()
-        generateUsername()
-        generateEnglishName()
-        generateMac()
+        const handleKeydown = (event) => {
+          if (event.code !== 'Space' || event.metaKey || event.ctrlKey || event.altKey) return
+          const target = event.target
+          if (target && ['INPUT', 'SELECT', 'TEXTAREA', 'BUTTON', 'A'].includes(target.tagName)) return
+          event.preventDefault()
+          if (tab.value === 'password') generateCustom(true)
+          else if (tab.value === 'username') generateUsername(true)
+          else if (tab.value === 'englishName' && !englishNameLoading.value) generateEnglishName(true)
+          else if (tab.value === 'pin') generatePin(true)
+          else if (tab.value === 'port') generatePort(true)
+          else if (tab.value === 'mac') generateMac(true)
+        }
+
+        onMounted(() => window.addEventListener('keydown', handleKeydown))
+        onBeforeUnmount(() => {
+          window.removeEventListener('keydown', handleKeydown)
+          clearTimeout(toastTimer)
+          clearTimeout(copiedTimer)
+          clearTimeout(pulseTimer)
+        })
+
+        generateCustom(false)
+        generatePin(false)
+        generatePort(false)
+        generateUsername(false)
+        generateEnglishName(false)
+        generateMac(false)
 
         return {
-          tab, activeTool, customPassword, pinPassword, randomPort, username,
+          navItems, tab, activeTool, customPassword, passwordTokens, pinPassword, randomPort, username,
           englishFullName, englishDotName, englishGender, englishSource,
           englishNameLoading, englishFullNameDisplay, englishDotNameDisplay, englishNameProviderText,
-          macAddress, macFormat, macCase, formattedMac, length, usernameLength, options, showToast, toastMessage,
-          customStrength, customStrengthColor, customStrengthText, customStrengthStyle,
-          generateCustom, generatePin, generatePort, generateUsername, generateEnglishName, generateMac, copy
+          macAddress, macFormat, macCase, formattedMac, length, usernameLength, options,
+          passwordSliderStyle, usernameSliderStyle,
+          showToast, toastMessage, copiedKey, pulseKey, recentHistory,
+          customStrength, strengthLevel, customStrengthColor, customStrengthText,
+          generateCustom, generatePin, generatePort, generateUsername, generateEnglishName, generateMac,
+          copy, clearHistory
         }
       }
     }).mount('#app')
