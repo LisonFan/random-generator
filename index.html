@@ -330,6 +330,14 @@
       gap: 12px;
     }
 
+    .entropy-readout {
+      font-family: var(--font-mono);
+      font-size: var(--text-sm);
+      font-variant-numeric: tabular-nums;
+      color: var(--stage-muted);
+      white-space: nowrap;
+    }
+
     .strength-segments {
       display: inline-flex;
       gap: 4px;
@@ -350,6 +358,7 @@
       font-variant-numeric: tabular-nums;
       min-width: 32px;
       text-align: right;
+      white-space: nowrap;
     }
 
     .output-main {
@@ -382,6 +391,14 @@
 
     .output-value.is-pin {
       letter-spacing: 0.22em;
+    }
+
+    .output-value.is-phrase {
+      letter-spacing: 0;
+    }
+
+    .output-value.is-random {
+      word-break: break-all;
     }
 
     .output-value.is-loading {
@@ -458,7 +475,11 @@
 
     /* Controls area: flat architectural layout on canvas with 1px rules */
     .controls-panel {
-      margin-top: 32px;
+      margin-top: 24px;
+    }
+
+    .mode-bar {
+      margin-bottom: 24px;
     }
 
     .controls-split {
@@ -475,6 +496,12 @@
       align-items: start;
     }
 
+    .control-stack {
+      display: grid;
+      gap: 20px;
+      min-width: 0;
+    }
+
     .control-block {
       min-width: 0;
     }
@@ -484,7 +511,7 @@
       align-items: baseline;
       justify-content: space-between;
       gap: 16px;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
 
     .control-title {
@@ -571,13 +598,17 @@
       border-top: 1px solid var(--rule);
     }
 
+    .switch-grid.is-single {
+      grid-template-columns: 1fr;
+    }
+
     .switch-row {
       position: relative;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 14px;
-      padding: 14px 2px;
+      padding: 12px 2px;
       border-bottom: 1px solid var(--rule);
       cursor: pointer;
       user-select: none;
@@ -658,6 +689,10 @@
       border-radius: 8px;
       background-color: var(--surface);
       gap: 4px;
+    }
+
+    .segmented.is-three {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 
     .segmented-option {
@@ -986,6 +1021,16 @@
         padding: 22px 20px;
       }
 
+      .output-meta {
+        flex-wrap: wrap;
+        row-gap: 8px;
+      }
+
+      .segmented.is-three .segmented-option {
+        padding: 0 8px;
+        font-size: var(--text-sm);
+      }
+
       .output-main {
         flex-direction: column;
         align-items: stretch;
@@ -1070,8 +1115,9 @@
         <div class="output-stage">
           <div class="output-band">
             <div class="output-meta">
-              <span class="output-caption">生成结果</span>
-              <div class="strength-inline" aria-label="密码强度">
+              <span class="output-caption">{{ passwordModeCaption }}</span>
+              <div class="strength-inline" aria-label="密码强度与信息熵">
+                <span v-if="passwordEntropyBits > 0" class="entropy-readout">{{ Math.round(passwordEntropyBits) }} bit</span>
                 <div class="strength-segments" aria-hidden="true">
                   <span v-for="idx in 4" :key="idx" class="strength-seg"
                     :style="idx <= strengthLevel ? { backgroundColor: customStrengthColor } : null"></span>
@@ -1081,8 +1127,9 @@
             </div>
 
             <div class="output-main">
-              <div class="output-value" :class="{ 'is-pulse': pulseKey === 'password' }" title="点击复制密码"
-                @click="copy(customPassword, 'password')">
+              <div class="output-value"
+                :class="{ 'is-pulse': pulseKey === 'password', 'is-phrase': passwordMode === 'passphrase', 'is-random': passwordMode === 'random' }"
+                title="点击复制密码" @click="copy(customPassword, 'password')">
                 <span class="sr-only" aria-live="polite">{{ customPassword || '点击生成' }}</span>
                 <span v-if="customPassword" aria-hidden="true"><span v-for="(token, index) in passwordTokens"
                     :key="index" :class="token.cls">{{ token.ch }}</span></span>
@@ -1107,20 +1154,60 @@
         </div>
 
         <div class="controls-panel">
-          <div class="controls-split">
-            <div class="control-block">
-              <div class="control-header">
-                <label for="password-length" class="control-title">密码长度</label>
-                <output for="password-length" class="length-readout">{{ length }} 位</output>
-              </div>
-              <div class="slider-wrap">
-                <input id="password-length" type="range" class="range-slider" v-model.number="length" min="6" max="32"
-                  :style="passwordSliderStyle">
-                <div class="range-scale" aria-hidden="true">
-                  <span>6</span>
-                  <span>19</span>
-                  <span>32</span>
+          <div class="mode-bar">
+            <div class="segmented is-three" role="radiogroup" aria-label="密码生成模式">
+              <label class="segmented-option" :class="{ active: passwordMode === 'random' }">
+                <input type="radio" name="password-mode" value="random" v-model="passwordMode">
+                <span>随机字符</span>
+              </label>
+              <label class="segmented-option" :class="{ active: passwordMode === 'passphrase' }">
+                <input type="radio" name="password-mode" value="passphrase" v-model="passwordMode">
+                <span>助记短语</span>
+              </label>
+              <label class="segmented-option" :class="{ active: passwordMode === 'grouped' }">
+                <input type="radio" name="password-mode" value="grouped" v-model="passwordMode">
+                <span>分段强密码</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- 模式 1: 随机字符 (1Password CharRecipe / Bitwarden) -->
+          <div v-if="passwordMode === 'random'" class="controls-split">
+            <div class="control-stack">
+              <div class="control-block">
+                <div class="control-header">
+                  <label for="password-length" class="control-title">密码长度</label>
+                  <output for="password-length" class="length-readout">{{ length }} 位</output>
                 </div>
+                <div class="slider-wrap">
+                  <input id="password-length" type="range" class="range-slider" v-model.number="length" min="6" max="64"
+                    :style="passwordSliderStyle">
+                  <div class="range-scale" aria-hidden="true">
+                    <span>6</span>
+                    <span>35</span>
+                    <span>64</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="switch-grid is-single">
+                <label class="switch-row">
+                  <span class="switch-text">
+                    <span class="switch-name">排除易混淆字符</span>
+                    <span class="switch-hint">0 O 1 I l</span>
+                  </span>
+                  <input type="checkbox" role="switch" class="switch-input" v-model="options.excludeAmbiguous">
+                  <span class="switch-track" aria-hidden="true"></span>
+                </label>
+
+                <label class="switch-row">
+                  <span class="switch-text">
+                    <span class="switch-name">禁止符号开头</span>
+                    <span class="switch-hint">首字符优先字母或数字</span>
+                  </span>
+                  <input type="checkbox" role="switch" class="switch-input" v-model="options.noLeadingSymbol">
+                  <span class="switch-track" aria-hidden="true"></span>
+                </label>
               </div>
             </div>
 
@@ -1160,10 +1247,156 @@
 
                 <label class="switch-row">
                   <span class="switch-text">
-                    <span class="switch-name">特殊符号</span>
-                    <span class="switch-hint">! @ # $</span>
+                    <span class="switch-name">安全符号</span>
+                    <span class="switch-hint">!@#$%^&amp;*-_+=?</span>
                   </span>
                   <input type="checkbox" role="switch" class="switch-input" v-model="options.symbols">
+                  <span class="switch-track" aria-hidden="true"></span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- 模式 2: 助记短语 (1Password Memorable / BIP-39 Diceware) -->
+          <div v-else-if="passwordMode === 'passphrase'" class="controls-split">
+            <div class="control-stack">
+              <div class="control-block">
+                <div class="control-header">
+                  <label for="phrase-words" class="control-title">单词数量</label>
+                  <output for="phrase-words" class="length-readout">{{ phraseOptions.wordCount }} 词</output>
+                </div>
+                <div class="slider-wrap">
+                  <input id="phrase-words" type="range" class="range-slider" v-model.number="phraseOptions.wordCount"
+                    min="3" max="9" :style="phraseSliderStyle">
+                  <div class="range-scale" aria-hidden="true">
+                    <span>3</span>
+                    <span>6</span>
+                    <span>9</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="control-block">
+                <div class="control-header">
+                  <label for="phrase-sep" class="control-title">分隔方式</label>
+                </div>
+                <div class="select-wrap">
+                  <select id="phrase-sep" v-model="phraseOptions.separator" class="select-input">
+                    <option value="-">连字符 (-)</option>
+                    <option value=".">点号 (.)</option>
+                    <option value="_">下划线 (_)</option>
+                    <option value="space">空格</option>
+                    <option value="digit">随机数字 (0-9)</option>
+                    <option value="smart">随机数字与符号</option>
+                  </select>
+                  <svg class="select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="6 9 12 15 18 9"></polyline>
+                  </svg>
+                </div>
+              </div>
+            </div>
+
+            <div class="control-stack">
+              <div class="control-block">
+                <div class="control-header">
+                  <span class="control-title" id="phrase-cap-label">大小写规则</span>
+                </div>
+                <div class="segmented is-three" role="radiogroup" aria-labelledby="phrase-cap-label">
+                  <label class="segmented-option" :class="{ active: phraseOptions.capitalize === 'title' }">
+                    <input type="radio" name="phrase-cap" value="title" v-model="phraseOptions.capitalize">
+                    <span>首字母大写</span>
+                  </label>
+                  <label class="segmented-option" :class="{ active: phraseOptions.capitalize === 'randomOne' }">
+                    <input type="radio" name="phrase-cap" value="randomOne" v-model="phraseOptions.capitalize">
+                    <span>随机大写一词</span>
+                  </label>
+                  <label class="segmented-option" :class="{ active: phraseOptions.capitalize === 'none' }">
+                    <input type="radio" name="phrase-cap" value="none" v-model="phraseOptions.capitalize">
+                    <span>全小写</span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="switch-grid is-single">
+                <label class="switch-row">
+                  <span class="switch-text">
+                    <span class="switch-name">随机嵌入数字</span>
+                    <span class="switch-hint">在随机一词末尾附加 0-9</span>
+                  </span>
+                  <input type="checkbox" role="switch" class="switch-input" v-model="phraseOptions.includeNumber">
+                  <span class="switch-track" aria-hidden="true"></span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- 模式 3: 分段强密码 (Apple Keychain xxxxxx-xxxxxx-xxxxxx) -->
+          <div v-else class="controls-split">
+            <div class="control-stack">
+              <div class="control-block">
+                <div class="control-header">
+                  <span class="control-title" id="grouped-count-label">分组数量</span>
+                </div>
+                <div class="segmented is-three" role="radiogroup" aria-labelledby="grouped-count-label">
+                  <label class="segmented-option" :class="{ active: groupedOptions.groups === 3 }">
+                    <input type="radio" name="grouped-count" :value="3" v-model.number="groupedOptions.groups">
+                    <span>3 组</span>
+                  </label>
+                  <label class="segmented-option" :class="{ active: groupedOptions.groups === 4 }">
+                    <input type="radio" name="grouped-count" :value="4" v-model.number="groupedOptions.groups">
+                    <span>4 组</span>
+                  </label>
+                  <label class="segmented-option" :class="{ active: groupedOptions.groups === 5 }">
+                    <input type="radio" name="grouped-count" :value="5" v-model.number="groupedOptions.groups">
+                    <span>5 组</span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="control-block">
+                <div class="control-header">
+                  <span class="control-title" id="grouped-size-label">每组字符数</span>
+                </div>
+                <div class="segmented is-three" role="radiogroup" aria-labelledby="grouped-size-label">
+                  <label class="segmented-option" :class="{ active: groupedOptions.groupSize === 4 }">
+                    <input type="radio" name="grouped-size" :value="4" v-model.number="groupedOptions.groupSize">
+                    <span>4 位</span>
+                  </label>
+                  <label class="segmented-option" :class="{ active: groupedOptions.groupSize === 5 }">
+                    <input type="radio" name="grouped-size" :value="5" v-model.number="groupedOptions.groupSize">
+                    <span>5 位</span>
+                  </label>
+                  <label class="segmented-option" :class="{ active: groupedOptions.groupSize === 6 }">
+                    <input type="radio" name="grouped-size" :value="6" v-model.number="groupedOptions.groupSize">
+                    <span>6 位</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <div class="control-block">
+              <div class="control-header">
+                <span class="control-title">字符规则</span>
+                <span class="control-sub">自动排除 0 O 1 I l 易混淆字符</span>
+              </div>
+
+              <div class="switch-grid is-single">
+                <label class="switch-row">
+                  <span class="switch-text">
+                    <span class="switch-name">包含大写字母</span>
+                    <span class="switch-hint">至少包含一位大写字母</span>
+                  </span>
+                  <input type="checkbox" role="switch" class="switch-input" v-model="groupedOptions.uppercase">
+                  <span class="switch-track" aria-hidden="true"></span>
+                </label>
+
+                <label class="switch-row">
+                  <span class="switch-text">
+                    <span class="switch-name">包含数字</span>
+                    <span class="switch-hint">至少包含一位数字</span>
+                  </span>
+                  <input type="checkbox" role="switch" class="switch-input" v-model="groupedOptions.numbers">
                   <span class="switch-track" aria-hidden="true"></span>
                 </label>
               </div>
@@ -1179,7 +1412,7 @@
               </svg>
               <span>生成新密码</span>
             </button>
-            <p class="action-note">包含字母或数字时自动避免符号开头，按空格键可快速刷新。</p>
+            <p class="action-note">{{ passwordModeNote }}</p>
           </div>
         </div>
       </section>
@@ -1546,8 +1779,17 @@
     <div class="toast" :class="{ show: showToast }" role="status" aria-live="polite">{{ toastMessage }}</div>
   </div>
 
-  <script>
-    const { createApp, ref, computed, reactive, watch, onMounted, onBeforeUnmount } = Vue
+  <script type="module">
+    import {
+      randomUint32n,
+      pickRandom,
+      generateRandomPassword,
+      generatePassphrase,
+      generateGroupedPassword,
+      evaluateStrength
+    } from './password-engine.js'
+
+    const { createApp, ref, computed, reactive, watch, onMounted, onBeforeUnmount } = window.Vue
 
     const NAV_ITEMS = [
       { id: 'password', label: '密码' },
@@ -1561,7 +1803,7 @@
     const TOOL_META = {
       password: {
         title: '自定义密码',
-        description: '按所需长度与字符规则即时生成高强度随机密码，全程在浏览器本地完成。'
+        description: '基于 Web Crypto 加密随机源与无偏拒绝采样，支持随机字符、助记短语与分段强密码。'
       },
       username: {
         title: '随机用户名',
@@ -1612,8 +1854,6 @@
       ]
     }
 
-    const pickOne = (list) => list[Math.floor(Math.random() * list.length)]
-
     const fetchJson = async (url, { timeoutMs = 2000 } = {}) => {
       const controller = new AbortController()
       const timer = setTimeout(() => controller.abort(), timeoutMs)
@@ -1630,7 +1870,9 @@
       setup() {
         const navItems = NAV_ITEMS
         const tab = ref('password')
+        const passwordMode = ref('random')
         const customPassword = ref('')
+        const passwordEntropyBits = ref(0)
         const pinPassword = ref('')
         const randomPort = ref('')
         const username = ref('')
@@ -1642,7 +1884,7 @@
         const macAddress = ref('')
         const macFormat = ref(':')
         const macCase = ref('upper')
-        const length = ref(16)
+        const length = ref(20)
         const usernameLength = ref(8)
         const showToast = ref(false)
         const toastMessage = ref('')
@@ -1661,15 +1903,40 @@
           uppercase: true,
           lowercase: true,
           numbers: true,
-          symbols: true
+          symbols: true,
+          excludeAmbiguous: true,
+          noLeadingSymbol: true
         })
 
-        const charSets = {
-          uppercase: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
-          lowercase: 'abcdefghijklmnopqrstuvwxyz',
-          numbers: '0123456789',
-          symbols: '!@#$'
-        }
+        const phraseOptions = reactive({
+          wordCount: 6,
+          separator: '-',
+          capitalize: 'title',
+          includeNumber: true
+        })
+
+        const groupedOptions = reactive({
+          groups: 3,
+          groupSize: 6,
+          uppercase: true,
+          numbers: true
+        })
+
+        const passwordModeCaption = computed(() => {
+          if (passwordMode.value === 'passphrase') return '助记短语 · 2048 词库'
+          if (passwordMode.value === 'grouped') return '分段强密码'
+          return '随机字符密码'
+        })
+
+        const passwordModeNote = computed(() => {
+          if (passwordMode.value === 'passphrase') {
+            return '从 BIP-39 2048 词表中均匀抽取（每词 11 bit），兼顾记忆与抗暴力破解。'
+          }
+          if (passwordMode.value === 'grouped') {
+            return '借鉴 Apple 强密码分段格式，自动排除易混淆字符，便于跨设备手动输入。'
+          }
+          return '采用 Web Crypto 加密随机源与无偏拒绝采样，确保规则内所有密码等概率出现。'
+        })
 
         const triggerPulse = (key) => {
           pulseKey.value = ''
@@ -1703,14 +1970,15 @@
           }
         }
 
-        const passwordSliderStyle = computed(() => sliderTrackStyle(length.value, 6, 32))
+        const passwordSliderStyle = computed(() => sliderTrackStyle(length.value, 6, 64))
+        const phraseSliderStyle = computed(() => sliderTrackStyle(phraseOptions.wordCount, 3, 9))
         const usernameSliderStyle = computed(() => sliderTrackStyle(usernameLength.value, 4, 16))
 
         const passwordTokens = computed(() =>
           Array.from(customPassword.value || '').map((ch) => {
             if (/[0-9]/.test(ch)) return { ch, cls: 'token-digit' }
-            if (charSets.symbols.includes(ch)) return { ch, cls: 'token-symbol' }
-            return { ch, cls: 'token-letter' }
+            if (/[A-Za-z ]/.test(ch)) return { ch, cls: 'token-letter' }
+            return { ch, cls: 'token-symbol' }
           })
         )
 
@@ -1745,61 +2013,85 @@
         )
 
         const generateCustom = (logHistory = false) => {
-          let chars = ''
-          let charsNoSymbols = ''
-          const requiredChars = []
-          for (const [key, enabled] of Object.entries(options)) {
-            if (enabled) {
-              chars += charSets[key]
-              requiredChars.push(pickOne(charSets[key]))
-              if (key !== 'symbols') charsNoSymbols += charSets[key]
+          let generated = null
+          let historyKind = '随机密码'
+
+          if (passwordMode.value === 'passphrase') {
+            generated = generatePassphrase({
+              wordCount: phraseOptions.wordCount,
+              separator: phraseOptions.separator,
+              capitalize: phraseOptions.capitalize,
+              includeNumber: phraseOptions.includeNumber
+            })
+            historyKind = '助记短语'
+          } else if (passwordMode.value === 'grouped') {
+            generated = generateGroupedPassword({
+              groups: groupedOptions.groups,
+              groupSize: groupedOptions.groupSize,
+              uppercase: groupedOptions.uppercase,
+              numbers: groupedOptions.numbers
+            })
+            historyKind = '分段强密码'
+          } else {
+            generated = generateRandomPassword({
+              length: length.value,
+              uppercase: options.uppercase,
+              lowercase: options.lowercase,
+              numbers: options.numbers,
+              symbols: options.symbols,
+              excludeAmbiguous: options.excludeAmbiguous,
+              noLeadingSymbol: options.noLeadingSymbol
+            })
+            if (!generated) {
+              toast('请至少选择一种字符类型')
+              return
             }
           }
 
-          if (!chars) {
-            toast('请至少选择一种字符类型')
-            return
-          }
-
-          const result = requiredChars
-          while (result.length < length.value) {
-            result.push(pickOne(chars))
-          }
-
-          for (let i = result.length - 1; i > 0; i--) {
-            const randomIndex = Math.floor(Math.random() * (i + 1))
-            const currentChar = result[i]
-            result[i] = result[randomIndex]
-            result[randomIndex] = currentChar
-          }
-
-          // 有非符号类别时，第一位不能是符号
-          if (charsNoSymbols && charSets.symbols.includes(result[0])) {
-            const firstNonSymbolIndex = result.findIndex((char) => charsNoSymbols.includes(char))
-            const firstChar = result[0]
-            result[0] = result[firstNonSymbolIndex]
-            result[firstNonSymbolIndex] = firstChar
-          }
-
-          customPassword.value = result.join('')
+          customPassword.value = generated.password
+          passwordEntropyBits.value = generated.entropyBits
           if (logHistory) {
             triggerPulse('password')
-            recordHistory('自定义密码', customPassword.value)
+            recordHistory(historyKind, customPassword.value)
           }
         }
 
-        watch([length, () => options.uppercase, () => options.lowercase, () => options.numbers, () => options.symbols], () => {
-          const hasAny = options.uppercase || options.lowercase || options.numbers || options.symbols
-          if (hasAny) {
+        watch(
+          [
+            passwordMode,
+            length,
+            () => options.uppercase,
+            () => options.lowercase,
+            () => options.numbers,
+            () => options.symbols,
+            () => options.excludeAmbiguous,
+            () => options.noLeadingSymbol,
+            () => phraseOptions.wordCount,
+            () => phraseOptions.separator,
+            () => phraseOptions.capitalize,
+            () => phraseOptions.includeNumber,
+            () => groupedOptions.groups,
+            () => groupedOptions.groupSize,
+            () => groupedOptions.uppercase,
+            () => groupedOptions.numbers
+          ],
+          () => {
+            if (passwordMode.value === 'random') {
+              const hasAny = options.uppercase || options.lowercase || options.numbers || options.symbols
+              if (!hasAny) {
+                toast('请至少选择一种字符类型')
+                return
+              }
+            }
             generateCustom(false)
             triggerPulse('password')
           }
-        })
+        )
 
         const generatePin = (logHistory = false) => {
           let result = ''
           for (let i = 0; i < 6; i++) {
-            result += Math.floor(Math.random() * 10)
+            result += String(randomUint32n(10))
           }
           pinPassword.value = result
           if (logHistory) {
@@ -1809,7 +2101,7 @@
         }
 
         const generatePort = (logHistory = false) => {
-          randomPort.value = String(Math.floor(Math.random() * (65534 - 1024 + 1)) + 1024)
+          randomPort.value = String(1024 + randomUint32n(65534 - 1024 + 1))
           if (logHistory) {
             triggerPulse('port')
             recordHistory('随机端口', randomPort.value)
@@ -1820,7 +2112,7 @@
           const chars = 'abcdefghijklmnopqrstuvwxyz'
           let result = ''
           for (let i = 0; i < usernameLength.value; i++) {
-            result += chars.charAt(Math.floor(Math.random() * chars.length))
+            result += pickRandom(chars)
           }
           username.value = result
           if (logHistory) {
@@ -1855,8 +2147,8 @@
         })
 
         const getEnglishNameFromLocal = (gender) => {
-          const first = pickOne(ENGLISH_NAME_DATA.first[gender])
-          const last = pickOne(ENGLISH_NAME_DATA.last)
+          const first = pickRandom(ENGLISH_NAME_DATA.first[gender])
+          const last = pickRandom(ENGLISH_NAME_DATA.last)
           return { first, last, provider: 'local' }
         }
 
@@ -1939,13 +2231,11 @@
 
         const generateMac = (logHistory = false) => {
           const hex = '0123456789ABCDEF'
-          let bytes = []
+          const bytes = []
           for (let i = 0; i < 6; i++) {
-            let byte = hex.charAt(Math.floor(Math.random() * 16)) + hex.charAt(Math.floor(Math.random() * 16))
-            if (i === 0) {
-              byte = hex.charAt(Math.floor(Math.random() * 16)) + hex.charAt(Math.floor(Math.random() * 8) * 2)
-            }
-            bytes.push(byte)
+            const hi = hex[randomUint32n(16)]
+            const lo = i === 0 ? hex[randomUint32n(8) * 2] : hex[randomUint32n(16)]
+            bytes.push(hi + lo)
           }
           macAddress.value = bytes.join('')
           if (logHistory) {
@@ -1967,37 +2257,10 @@
           return macCase.value === 'lower' ? result.toLowerCase() : result
         })
 
-        const customStrength = computed(() => {
-          if (!customPassword.value) return 0
-          let score = 0
-          if (customPassword.value.length >= 12) score += 25
-          if (/[A-Z]/.test(customPassword.value)) score += 25
-          if (/[a-z]/.test(customPassword.value)) score += 25
-          if (/[0-9]/.test(customPassword.value)) score += 15
-          if (/[^A-Za-z0-9]/.test(customPassword.value)) score += 10
-          return Math.min(score, 100)
-        })
-
-        const strengthLevel = computed(() => {
-          if (!customPassword.value) return 0
-          if (customStrength.value < 40) return 1
-          if (customStrength.value < 70) return 2
-          if (customStrength.value < 90) return 3
-          return 4
-        })
-
-        const customStrengthColor = computed(() => {
-          if (customStrength.value < 40) return 'var(--strength-weak)'
-          if (customStrength.value < 70) return 'var(--strength-mid)'
-          return 'var(--strength-strong)'
-        })
-
-        const customStrengthText = computed(() => {
-          if (!customPassword.value) return '等待生成'
-          if (customStrength.value < 40) return '弱'
-          if (customStrength.value < 70) return '中等'
-          return '强'
-        })
+        const strengthMeta = computed(() => evaluateStrength(passwordEntropyBits.value))
+        const strengthLevel = computed(() => strengthMeta.value.level)
+        const customStrengthColor = computed(() => strengthMeta.value.colorVar)
+        const customStrengthText = computed(() => strengthMeta.value.label)
 
         const toast = (msg) => {
           toastMessage.value = msg
@@ -2079,13 +2342,15 @@
         generateMac(false)
 
         return {
-          navItems, tab, activeTool, customPassword, passwordTokens, pinPassword, randomPort, username,
+          navItems, tab, activeTool, passwordMode, passwordModeCaption, passwordModeNote,
+          customPassword, passwordEntropyBits, passwordTokens, pinPassword, randomPort, username,
           englishFullName, englishDotName, englishGender, englishSource,
           englishNameLoading, englishFullNameDisplay, englishDotNameDisplay, englishNameProviderText,
-          macAddress, macFormat, macCase, formattedMac, length, usernameLength, options,
-          passwordSliderStyle, usernameSliderStyle,
+          macAddress, macFormat, macCase, formattedMac, length, usernameLength,
+          options, phraseOptions, groupedOptions,
+          passwordSliderStyle, phraseSliderStyle, usernameSliderStyle,
           showToast, toastMessage, copiedKey, pulseKey, recentHistory,
-          customStrength, strengthLevel, customStrengthColor, customStrengthText,
+          strengthLevel, customStrengthColor, customStrengthText,
           generateCustom, generatePin, generatePort, generateUsername, generateEnglishName, generateMac,
           copy, clearHistory
         }
