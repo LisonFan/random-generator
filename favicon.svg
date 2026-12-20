@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bgGrad" x1="56" y1="16" x2="456" y2="504" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#173063"/>
+      <stop offset="52%" stop-color="#0E1B33"/>
+      <stop offset="100%" stop-color="#0A1324"/>
+    </linearGradient>
+    <radialGradient id="topGlow" cx="256" cy="64" r="350" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2870FF" stop-opacity="0.42"/>
+      <stop offset="60%" stop-color="#0047FF" stop-opacity="0.1"/>
+      <stop offset="100%" stop-color="#0047FF" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="topFace" x1="-78" y1="78" x2="78" y2="-78" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#DDE9FF"/>
+    </linearGradient>
+    <linearGradient id="leftFace" x1="-78" y1="78" x2="78" y2="-78" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2E7BFF"/>
+      <stop offset="100%" stop-color="#0046F0"/>
+    </linearGradient>
+    <linearGradient id="rightFace" x1="-78" y1="78" x2="78" y2="-78" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2754AB"/>
+      <stop offset="100%" stop-color="#16326E"/>
+    </linearGradient>
+    <filter id="groundShadow" x="-30%" y="-80%" width="160%" height="260%">
+      <feGaussianBlur stdDeviation="12"/>
+    </filter>
+  </defs>
+
+  <rect width="512" height="512" rx="116" fill="url(#bgGrad)"/><rect width="512" height="512" rx="116" fill="url(#topGlow)"/><rect x="3" y="3" width="506" height="506" rx="113" fill="none" stroke="rgba(124,192,255,0.22)" stroke-width="6"/>
+
+  <g transform="translate(256 254) scale(1.1) translate(-256 -254)">
+    <ellipse cx="256" cy="432" rx="110" ry="16" fill="#030712" opacity="0.58" filter="url(#groundShadow)"/>
+
+    <!-- Top Face (1 cobalt pip) -->
+    <g transform="translate(256 175) matrix(0.8660254 -0.5 -0.8660254 -0.5 0 0)">
+      <rect x="-79.5" y="-79.5" width="159.0" height="159.0" rx="18" fill="url(#topFace)"/>
+      <circle cx="0" cy="0" r="25" fill="#0047FF"/>
+    </g>
+
+    <!-- Left Face (2 white pips) -->
+    <g transform="translate(184.12 299.5) matrix(0.8660254 0.5 0 -1 0 0)">
+      <rect x="-79.5" y="-79.5" width="159.0" height="159.0" rx="18" fill="url(#leftFace)"/>
+      <circle cx="-35" cy="35" r="19" fill="#FFFFFF"/>
+      <circle cx="35" cy="-35" r="19" fill="#FFFFFF"/>
+    </g>
+
+    <!-- Right Face (3 diagonal pips: ice-cobalt + mint center) -->
+    <g transform="translate(327.88 299.5) matrix(0.8660254 -0.5 0 -1 0 0)">
+      <rect x="-79.5" y="-79.5" width="159.0" height="159.0" rx="18" fill="url(#rightFace)" stroke="rgba(124,192,255,0.28)" stroke-width="2.5"/>
+      <circle cx="-39" cy="-39" r="17" fill="#7CC0FF"/>
+      <circle cx="0" cy="0" r="17" fill="#5EEAD4"/>
+      <circle cx="39" cy="39" r="17" fill="#7CC0FF"/>
+    </g>
+  </g>
+</svg>

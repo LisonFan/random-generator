@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <mask id="cut">
+      <rect width="512" height="512" fill="#fff"/>
+      <g transform="translate(256 168) matrix(0.8660254 -0.5 -0.8660254 -0.5 0 0)">
+        <circle cx="0" cy="0" r="28" fill="#000"/>
+      </g>
+      <g transform="translate(174.6 309) matrix(0.8660254 0.5 0 -1 0 0)">
+        <circle cx="-38" cy="38" r="21" fill="#000"/>
+        <circle cx="38" cy="-38" r="21" fill="#000"/>
+      </g>
+      <g transform="translate(337.4 309) matrix(0.8660254 -0.5 0 -1 0 0)">
+        <circle cx="-42" cy="-42" r="18" fill="#000"/>
+        <circle cx="0" cy="0" r="18" fill="#000"/>
+        <circle cx="42" cy="42" r="18" fill="#000"/>
+      </g>
+    </mask>
+  </defs>
+  <g fill="#000000" mask="url(#cut)">
+    <g transform="translate(256 168) matrix(0.8660254 -0.5 -0.8660254 -0.5 0 0)">
+      <rect x="-86" y="-86" width="172" height="172" rx="20"/>
+    </g>
+    <g transform="translate(174.6 309) matrix(0.8660254 0.5 0 -1 0 0)">
+      <rect x="-86" y="-86" width="172" height="172" rx="20"/>
+    </g>
+    <g transform="translate(337.4 309) matrix(0.8660254 -0.5 0 -1 0 0)">
+      <rect x="-86" y="-86" width="172" height="172" rx="20"/>
+    </g>
+  </g>
+</svg>
