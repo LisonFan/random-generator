@@ -1648,7 +1648,10 @@
                 <select id="english-source" v-model="englishSource" class="select-input">
                   <option value="auto">自动（优先在线接口）</option>
                   <option value="randomuser">RandomUser</option>
-                  <option value="namefake">NameFake</option>
+                  <option value="dummyjson">DummyJSON</option>
+                  <option value="randomapi">RandomAPI</option>
+                  <option value="beeceptor">Beeceptor</option>
+                  <option value="jsonfakery">JSONFakery</option>
                   <option value="fakerapi">FakerAPI</option>
                   <option value="local">本地词库</option>
                 </select>
@@ -1960,7 +1963,7 @@
       ]
     }
 
-    const fetchJson = async (url, { timeoutMs = 2000 } = {}) => {
+    const fetchJson = async (url, { timeoutMs = 5000 } = {}) => {
       const controller = new AbortController()
       const timer = setTimeout(() => controller.abort(), timeoutMs)
       try {
@@ -2282,15 +2285,29 @@
           englishUsernameFromApi.value ? '接口原生用户名' : '本地规则生成'
         )
 
-        const englishNameProviderText = computed(() => {
-          const map = {
-            randomuser: 'RandomUser',
-            namefake: 'NameFake',
-            fakerapi: 'FakerAPI',
-            local: '本地词库'
-          }
-          return map[englishNameProvider.value] || '未知'
-        })
+        const PROVIDER_LABELS = {
+          randomuser: 'RandomUser',
+          randomapi: 'RandomAPI',
+          dummyjson: 'DummyJSON',
+          beeceptor: 'Beeceptor',
+          jsonfakery: 'JSONFakery',
+          fakerapi: 'FakerAPI',
+          local: '本地词库'
+        }
+
+        const AUTO_PROVIDER_ORDER = [
+          'randomuser',
+          'dummyjson',
+          'randomapi',
+          'beeceptor',
+          'jsonfakery',
+          'fakerapi',
+          'local'
+        ]
+
+        const englishNameProviderText = computed(() =>
+          PROVIDER_LABELS[englishNameProvider.value] || '未知'
+        )
 
         const getEnglishNameFromLocal = (gender) => {
           const first = pickRandom(ENGLISH_NAME_DATA.first[gender])
@@ -2304,9 +2321,9 @@
           }
         }
 
-        const fetchProfileFromApi = async (provider, gender) => {
+        const fetchProfileFromApi = async (provider, gender, timeoutMs) => {
           const url = `/api/${provider}?gender=${encodeURIComponent(gender)}`
-          const json = await fetchJson(url)
+          const json = await fetchJson(url, { timeoutMs })
           const first = json?.first
           const last = json?.last
           if (!first || !last) throw new Error('Invalid response')
@@ -2325,12 +2342,13 @@
           const reqId = ++englishNameReq
           const gender = englishGender.value === 'female' ? 'female' : 'male'
           const source = englishSource.value
+          const timeoutMs = source === 'auto' ? 2500 : 7000
 
           englishNameLoading.value = true
           try {
             const order =
               source === 'auto'
-                ? ['randomuser', 'namefake', 'fakerapi', 'local']
+                ? AUTO_PROVIDER_ORDER
                 : source === 'local'
                   ? ['local']
                   : [source, 'local']
@@ -2340,7 +2358,7 @@
                 const data =
                   provider === 'local'
                     ? getEnglishNameFromLocal(gender)
-                    : await fetchProfileFromApi(provider, gender)
+                    : await fetchProfileFromApi(provider, gender, timeoutMs)
 
                 if (reqId !== englishNameReq) return
                 englishNameParts.value = { first: data.first, last: data.last }
@@ -2352,12 +2370,7 @@
                   recordHistory('英文名', formatEnglishName(data, 'full'), true)
                 }
                 if (source !== 'auto' && source !== 'local' && data.provider !== source) {
-                  const sourceLabel =
-                    source === 'randomuser'
-                      ? 'RandomUser'
-                      : source === 'namefake'
-                        ? 'NameFake'
-                        : 'FakerAPI'
+                  const sourceLabel = PROVIDER_LABELS[source] || source
                   toast(`${sourceLabel} 获取失败，已回退本地`)
                 }
                 return

@@ -33,7 +33,19 @@ const jsonResponse = (data, init = {}) =>
 const parseGender = (value) =>
   String(value || '').toLowerCase() === 'female' ? 'female' : 'male'
 
-const pickOne = (arr) => arr[Math.floor(Math.random() * arr.length)]
+const randomInt = (max) => {
+  if (!Number.isInteger(max) || max <= 1) return 0
+  const limit = Math.floor(0x100000000 / max) * max
+  const buf = new Uint32Array(1)
+  let x = 0
+  do {
+    crypto.getRandomValues(buf)
+    x = buf[0]
+  } while (x >= limit)
+  return x % max
+}
+
+const pickOne = (arr) => arr[randomInt(arr.length)]
 
 const getRandomChromeUserAgent = () => {
   try {
@@ -63,15 +75,22 @@ const methodGuard = (request) => {
   return null
 }
 
-async function fetchUpstreamJson(upstreamUrl) {
-  const upstreamRes = await fetch(upstreamUrl, {
-    headers: {
-      Accept: 'application/json',
-      'User-Agent': getRandomChromeUserAgent()
-    }
-  })
-  if (!upstreamRes.ok) throw new UpstreamError(upstreamRes.status)
-  return upstreamRes.json()
+async function fetchUpstreamJson(upstreamUrl, { timeoutMs = 6000 } = {}) {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), timeoutMs)
+  try {
+    const upstreamRes = await fetch(upstreamUrl, {
+      signal: controller.signal,
+      headers: {
+        Accept: 'application/json',
+        'User-Agent': getRandomChromeUserAgent()
+      }
+    })
+    if (!upstreamRes.ok) throw new UpstreamError(upstreamRes.status)
+    return await upstreamRes.json()
+  } finally {
+    clearTimeout(timer)
+  }
 }
 
 const buildUpstreamError = (error) =>
@@ -85,10 +104,41 @@ const buildUpstreamError = (error) =>
         { status: 502 }
       )
 
-const cleanUsername = (value) => {
+const cleanText = (value) => {
   if (typeof value !== 'string') return undefined
   const trimmed = value.trim()
   return trimmed ? trimmed : undefined
+}
+
+const NAME_PREFIX_RE = /^(?:mr|mrs|ms|miss|dr|prof|rev|hon)\.?$/i
+const NAME_SUFFIX_RE = /^(?:jr|sr|ii|iii|iv|v|phd|md|dds|dvm|esq)\.?$/i
+
+const splitFullName = (value) => {
+  const full = cleanText(value)
+  if (!full) return {}
+  const parts = full.split(/\s+/).filter(Boolean)
+  while (parts.length > 2 && NAME_PREFIX_RE.test(parts[0])) parts.shift()
+  while (parts.length > 2 && NAME_SUFFIX_RE.test(parts[parts.length - 1])) parts.pop()
+  if (parts.length < 2) return {}
+  return { first: parts[0], last: parts[parts.length - 1] }
+}
+
+const buildProfileResponse = ({ first, last, username, provider }) => {
+  const cleanFirst = cleanText(first)
+  const cleanLast = cleanText(last)
+  if (!cleanFirst || !cleanLast) {
+    return jsonResponse({ error: 'Invalid Upstream Response' }, { status: 502 })
+  }
+  const cleanHandle = cleanText(username)
+  return jsonResponse(
+    {
+      first: cleanFirst,
+      last: cleanLast,
+      ...(cleanHandle ? { username: cleanHandle } : {}),
+      provider
+    },
+    { status: 200 }
+  )
 }
 
 const extractFakerUser = (record) => ({
@@ -104,56 +154,12 @@ const extractFakerUser = (record) => ({
     record?.last ||
     record?.name?.last ||
     record?.name?.lastname,
-  username: cleanUsername(
+  username: cleanText(
     record?.username ||
     record?.user_name ||
     record?.login?.username
   )
 })
-
-async function handleNameFake(request, url) {
-  const methodRes = methodGuard(request)
-  if (methodRes) return methodRes
-
-  const gender = parseGender(url.searchParams.get('gender'))
-  const upstreamUrl = `https://api.namefake.com/english-united-states/${encodeURIComponent(gender)}/`
-
-  try {
-    const upstreamJson = await fetchUpstreamJson(upstreamUrl)
-    const username = cleanUsername(upstreamJson?.username || upstreamJson?.email_u)
-    const first =
-      upstreamJson?.first_name || upstreamJson?.firstname || upstreamJson?.first
-    const last =
-      upstreamJson?.last_name || upstreamJson?.lastname || upstreamJson?.last
-
-    if (first && last) {
-      return jsonResponse(
-        { first, last, ...(username ? { username } : {}), provider: 'namefake' },
-        { status: 200 }
-      )
-    }
-
-    const full = upstreamJson?.name
-    if (typeof full === 'string') {
-      const parts = full.trim().split(/\s+/).filter(Boolean)
-      if (parts.length >= 2) {
-        return jsonResponse(
-          {
-            first: parts[0],
-            last: parts[parts.length - 1],
-            ...(username ? { username } : {}),
-            provider: 'namefake'
-          },
-          { status: 200 }
-        )
-      }
-    }
-
-    return jsonResponse({ error: 'Invalid Upstream Response' }, { status: 502 })
-  } catch (error) {
-    return buildUpstreamError(error)
-  }
-}
 
 async function handleRandomUser(request, url) {
   const methodRes = methodGuard(request)
@@ -165,16 +171,104 @@ async function handleRandomUser(request, url) {
   try {
     const upstreamJson = await fetchUpstreamJson(upstreamUrl)
     const entry = upstreamJson?.results?.[0]
-    const first = entry?.name?.first
-    const last = entry?.name?.last
-    const username = cleanUsername(entry?.login?.username)
-    if (!first || !last) {
-      return jsonResponse({ error: 'Invalid Upstream Response' }, { status: 502 })
+    return buildProfileResponse({
+      first: entry?.name?.first,
+      last: entry?.name?.last,
+      username: entry?.login?.username,
+      provider: 'randomuser'
+    })
+  } catch (error) {
+    return buildUpstreamError(error)
+  }
+}
+
+async function handleRandomApi(request, url) {
+  const methodRes = methodGuard(request)
+  if (methodRes) return methodRes
+
+  const gender = parseGender(url.searchParams.get('gender'))
+  const upstreamUrl = `https://randomapi.dev/api/users?count=1&gender=${encodeURIComponent(gender)}`
+
+  try {
+    const upstreamJson = await fetchUpstreamJson(upstreamUrl)
+    const entry = Array.isArray(upstreamJson?.data) ? upstreamJson.data[0] : upstreamJson?.data
+    return buildProfileResponse({
+      first: entry?.firstName,
+      last: entry?.lastName,
+      username: entry?.username,
+      provider: 'randomapi'
+    })
+  } catch (error) {
+    return buildUpstreamError(error)
+  }
+}
+
+const DUMMYJSON_POOL_SIZE = { male: 102, female: 106 }
+
+async function handleDummyJson(request, url) {
+  const methodRes = methodGuard(request)
+  if (methodRes) return methodRes
+
+  const gender = parseGender(url.searchParams.get('gender'))
+  const skip = randomInt(DUMMYJSON_POOL_SIZE[gender] || 100)
+  const buildUrl = (offset) =>
+    `https://dummyjson.com/users/filter?key=gender&value=${encodeURIComponent(gender)}&limit=1&skip=${offset}&select=firstName,lastName,username,gender`
+
+  try {
+    let upstreamJson = await fetchUpstreamJson(buildUrl(skip))
+    let entry = upstreamJson?.users?.[0]
+    if (!entry && skip > 0) {
+      upstreamJson = await fetchUpstreamJson(buildUrl(0))
+      entry = upstreamJson?.users?.[0]
     }
-    return jsonResponse(
-      { first, last, ...(username ? { username } : {}), provider: 'randomuser' },
-      { status: 200 }
-    )
+    return buildProfileResponse({
+      first: entry?.firstName,
+      last: entry?.lastName,
+      username: entry?.username,
+      provider: 'dummyjson'
+    })
+  } catch (error) {
+    return buildUpstreamError(error)
+  }
+}
+
+async function handleBeeceptor(request) {
+  const methodRes = methodGuard(request)
+  if (methodRes) return methodRes
+
+  const upstreamUrl = 'https://fake-json-api.mock.beeceptor.com/users'
+
+  try {
+    const upstreamJson = await fetchUpstreamJson(upstreamUrl)
+    const list = Array.isArray(upstreamJson) ? upstreamJson : []
+    const entry = list.length ? pickOne(list) : null
+    const { first, last } = splitFullName(entry?.name)
+    return buildProfileResponse({
+      first,
+      last,
+      username: entry?.username,
+      provider: 'beeceptor'
+    })
+  } catch (error) {
+    return buildUpstreamError(error)
+  }
+}
+
+async function handleJsonFakery(request) {
+  const methodRes = methodGuard(request)
+  if (methodRes) return methodRes
+
+  const upstreamUrl = 'https://jsonfakery.com/users/random'
+
+  try {
+    const upstreamJson = await fetchUpstreamJson(upstreamUrl)
+    const entry = Array.isArray(upstreamJson) ? upstreamJson[0] : upstreamJson
+    return buildProfileResponse({
+      first: entry?.first_name || entry?.firstName,
+      last: entry?.last_name || entry?.lastName,
+      username: entry?.username,
+      provider: 'jsonfakery'
+    })
   } catch (error) {
     return buildUpstreamError(error)
   }
@@ -195,16 +289,24 @@ async function handleFakerApi(request, url) {
       upstreamJson?.results?.[0] ||
       upstreamJson?.result
     const { first, last, username } = extractFakerUser(record)
-    if (!first || !last) {
-      return jsonResponse({ error: 'Invalid Upstream Response' }, { status: 502 })
-    }
-    return jsonResponse(
-      { first, last, ...(username ? { username } : {}), provider: 'fakerapi' },
-      { status: 200 }
-    )
+    return buildProfileResponse({
+      first,
+      last,
+      username,
+      provider: 'fakerapi'
+    })
   } catch (error) {
     return buildUpstreamError(error)
   }
+}
+
+const API_ROUTES = {
+  '/api/randomuser': handleRandomUser,
+  '/api/randomapi': handleRandomApi,
+  '/api/dummyjson': handleDummyJson,
+  '/api/beeceptor': handleBeeceptor,
+  '/api/jsonfakery': handleJsonFakery,
+  '/api/fakerapi': handleFakerApi
 }
 
 const APPLE_TOUCH_ICON_RE = /^\/apple-touch-icon(?:-[^/]+)?\.png$/i
@@ -234,15 +336,13 @@ async function handleAppleTouchIcon(request, url, env) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url)
+    const normalizedPath = url.pathname.endsWith('/') && url.pathname.length > 1
+      ? url.pathname.slice(0, -1)
+      : url.pathname
 
-    if (url.pathname === '/api/namefake' || url.pathname === '/api/namefake/') {
-      return handleNameFake(request, url)
-    }
-    if (url.pathname === '/api/randomuser' || url.pathname === '/api/randomuser/') {
-      return handleRandomUser(request, url)
-    }
-    if (url.pathname === '/api/fakerapi' || url.pathname === '/api/fakerapi/') {
-      return handleFakerApi(request, url)
+    const apiHandler = API_ROUTES[normalizedPath]
+    if (apiHandler) {
+      return apiHandler(request, url)
     }
 
     if (request.method === 'OPTIONS' && url.pathname.startsWith('/api/')) {
