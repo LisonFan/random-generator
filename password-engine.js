@@ -459,7 +459,7 @@ export const sampleUniformConstrained = (len, requiredSets, forbiddenFirstIndex 
  * Mode 1: Random character password (1Password CharRecipe + Bitwarden best practices).
  */
 export const generateRandomPassword = ({
-  length = 20,
+  length = 16,
   uppercase = true,
   lowercase = true,
   numbers = true,
