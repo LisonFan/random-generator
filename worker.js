@@ -141,26 +141,6 @@ const buildProfileResponse = ({ first, last, username, provider }) => {
   )
 }
 
-const extractFakerUser = (record) => ({
-  first:
-    record?.firstname ||
-    record?.first_name ||
-    record?.first ||
-    record?.name?.first ||
-    record?.name?.firstname,
-  last:
-    record?.lastname ||
-    record?.last_name ||
-    record?.last ||
-    record?.name?.last ||
-    record?.name?.lastname,
-  username: cleanText(
-    record?.username ||
-    record?.user_name ||
-    record?.login?.username
-  )
-})
-
 async function handleRandomUser(request, url) {
   const methodRes = methodGuard(request)
   if (methodRes) return methodRes
@@ -274,39 +254,12 @@ async function handleJsonFakery(request) {
   }
 }
 
-async function handleFakerApi(request, url) {
-  const methodRes = methodGuard(request)
-  if (methodRes) return methodRes
-
-  const gender = parseGender(url.searchParams.get('gender'))
-  const upstreamUrl = `https://fakerapi.it/api/v2/users?_quantity=1&_locale=en_US&_gender=${encodeURIComponent(gender)}`
-
-  try {
-    const upstreamJson = await fetchUpstreamJson(upstreamUrl)
-    const record =
-      (Array.isArray(upstreamJson?.data) ? upstreamJson.data[0] : null) ||
-      upstreamJson?.data ||
-      upstreamJson?.results?.[0] ||
-      upstreamJson?.result
-    const { first, last, username } = extractFakerUser(record)
-    return buildProfileResponse({
-      first,
-      last,
-      username,
-      provider: 'fakerapi'
-    })
-  } catch (error) {
-    return buildUpstreamError(error)
-  }
-}
-
 const API_ROUTES = {
   '/api/randomuser': handleRandomUser,
   '/api/randomapi': handleRandomApi,
   '/api/dummyjson': handleDummyJson,
   '/api/beeceptor': handleBeeceptor,
-  '/api/jsonfakery': handleJsonFakery,
-  '/api/fakerapi': handleFakerApi
+  '/api/jsonfakery': handleJsonFakery
 }
 
 const APPLE_TOUCH_ICON_RE = /^\/apple-touch-icon(?:-[^/]+)?\.png$/i
