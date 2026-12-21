@@ -481,9 +481,11 @@
       flex-shrink: 0;
     }
 
-    /* Controls area: flat architectural layout on canvas with 1px rules */
+    /* Controls area: flat architectural layout on canvas below the primary action */
     .controls-panel {
       margin-top: 24px;
+      padding-top: 24px;
+      border-top: 1px solid var(--rule);
     }
 
     .mode-bar {
@@ -777,22 +779,14 @@
       transform: translateY(-50%);
     }
 
-    /* Action bar with single primary CTA */
+    /* Action bar directly below the output stage */
     .action-bar {
-      margin-top: 24px;
-      padding-top: 20px;
-      border-top: 1px solid var(--rule);
+      margin-top: 16px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 20px;
       flex-wrap: wrap;
-    }
-
-    .action-bar.is-compact {
-      margin-top: 24px;
-      padding-top: 0;
-      border-top: 0;
     }
 
     .primary-cta {
@@ -1021,21 +1015,40 @@
     }
 
     @media (max-width: 560px) {
+      .brand {
+        padding: 12px 0 6px;
+      }
+
+      .workspace {
+        padding: 18px 20px 36px;
+      }
+
       .workspace-head {
-        margin-bottom: 22px;
+        margin-bottom: 16px;
+      }
+
+      .workspace-head h1 {
+        font-size: 1.75rem;
+      }
+
+      .workspace-head p {
+        margin-top: 6px;
+        font-size: var(--text-sm);
+        line-height: 1.5;
       }
 
       .output-band {
-        padding: 22px 20px;
+        padding: 18px 18px;
       }
 
       .output-band.is-compact {
-        padding: 18px 20px;
+        padding: 12px 16px;
       }
 
       .output-meta {
         flex-wrap: wrap;
-        row-gap: 8px;
+        row-gap: 6px;
+        margin-bottom: 10px;
       }
 
       .segmented.is-three .segmented-option {
@@ -1046,11 +1059,23 @@
       .output-main {
         flex-direction: column;
         align-items: stretch;
-        gap: 16px;
+        gap: 12px;
       }
 
       .copy-action {
         width: 100%;
+      }
+
+      .output-band.is-compact .output-main {
+        flex-direction: row;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .output-band.is-compact .copy-action {
+        width: auto;
+        min-height: 38px;
+        padding: 0 12px;
       }
 
       .switch-grid {
@@ -1058,13 +1083,23 @@
       }
 
       .action-bar {
+        margin-top: 12px;
         flex-direction: column;
         align-items: stretch;
-        gap: 14px;
+        gap: 8px;
       }
 
       .primary-cta {
         width: 100%;
+      }
+
+      .controls-panel {
+        margin-top: 18px;
+        padding-top: 18px;
+      }
+
+      .mode-bar {
+        margin-bottom: 18px;
       }
 
       .history-item {
@@ -1163,6 +1198,18 @@
               </button>
             </div>
           </div>
+        </div>
+
+        <div class="action-bar">
+          <button type="button" class="primary-cta" @click="generateCustom(true)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"
+              stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
+              <polyline points="21 3 21 9 15 9"></polyline>
+            </svg>
+            <span>生成新密码</span>
+          </button>
+          <p class="action-note">{{ passwordModeNote }}</p>
         </div>
 
         <div class="controls-panel">
@@ -1414,18 +1461,6 @@
               </div>
             </div>
           </div>
-
-          <div class="action-bar">
-            <button type="button" class="primary-cta" @click="generateCustom(true)">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"
-                stroke-linejoin="round" aria-hidden="true">
-                <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
-                <polyline points="21 3 21 9 15 9"></polyline>
-              </svg>
-              <span>生成新密码</span>
-            </button>
-            <p class="action-note">{{ passwordModeNote }}</p>
-          </div>
         </div>
       </section>
 
@@ -1546,6 +1581,31 @@
           </div>
         </div>
 
+        <div v-if="usernameMode === 'profile'" class="action-bar">
+          <button type="button" class="primary-cta" @click="generateEnglishName(true)"
+            :disabled="englishNameLoading">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"
+              stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
+              <polyline points="21 3 21 9 15 9"></polyline>
+            </svg>
+            <span>{{ englishNameLoading ? '生成中…' : '生成英文名与账号' }}</span>
+          </button>
+          <p class="action-note">在线接口不可用时自动切换至本地词库，按空格键可快速刷新。</p>
+        </div>
+
+        <div v-else class="action-bar">
+          <button type="button" class="primary-cta" @click="generateUsername(true)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"
+              stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
+              <polyline points="21 3 21 9 15 9"></polyline>
+            </svg>
+            <span>生成用户名</span>
+          </button>
+          <p class="action-note">由小写字母与可选数字组成，兼容各类网站账号与系统命名规范。</p>
+        </div>
+
         <div class="controls-panel">
           <div class="mode-bar">
             <div class="segmented" role="radiogroup" aria-label="用户名生成模式">
@@ -1560,106 +1620,77 @@
             </div>
           </div>
 
-          <template v-if="usernameMode === 'profile'">
-            <div class="controls-two-col">
-              <div class="control-block">
-                <div class="control-header">
-                  <span class="control-title" id="gender-label">性别</span>
-                </div>
-                <div class="segmented" role="radiogroup" aria-labelledby="gender-label">
-                  <label class="segmented-option" :class="{ active: englishGender === 'male' }">
-                    <input type="radio" name="english-gender" value="male" v-model="englishGender">
-                    <span>男</span>
-                  </label>
-                  <label class="segmented-option" :class="{ active: englishGender === 'female' }">
-                    <input type="radio" name="english-gender" value="female" v-model="englishGender">
-                    <span>女</span>
-                  </label>
-                </div>
+          <div v-if="usernameMode === 'profile'" class="controls-two-col">
+            <div class="control-block">
+              <div class="control-header">
+                <span class="control-title" id="gender-label">性别</span>
               </div>
-
-              <div class="control-block">
-                <div class="control-header">
-                  <label for="english-source" class="control-title">数据来源</label>
-                </div>
-                <div class="select-wrap">
-                  <select id="english-source" v-model="englishSource" class="select-input">
-                    <option value="auto">自动（优先在线接口）</option>
-                    <option value="randomuser">RandomUser</option>
-                    <option value="namefake">NameFake</option>
-                    <option value="fakerapi">FakerAPI</option>
-                    <option value="local">本地词库</option>
-                  </select>
-                  <svg class="select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <polyline points="6 9 12 15 18 9"></polyline>
-                  </svg>
-                </div>
+              <div class="segmented" role="radiogroup" aria-labelledby="gender-label">
+                <label class="segmented-option" :class="{ active: englishGender === 'male' }">
+                  <input type="radio" name="english-gender" value="male" v-model="englishGender">
+                  <span>男</span>
+                </label>
+                <label class="segmented-option" :class="{ active: englishGender === 'female' }">
+                  <input type="radio" name="english-gender" value="female" v-model="englishGender">
+                  <span>女</span>
+                </label>
               </div>
             </div>
 
-            <div class="action-bar">
-              <button type="button" class="primary-cta" @click="generateEnglishName(true)"
-                :disabled="englishNameLoading">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"
-                  stroke-linejoin="round" aria-hidden="true">
-                  <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
-                  <polyline points="21 3 21 9 15 9"></polyline>
+            <div class="control-block">
+              <div class="control-header">
+                <label for="english-source" class="control-title">数据来源</label>
+              </div>
+              <div class="select-wrap">
+                <select id="english-source" v-model="englishSource" class="select-input">
+                  <option value="auto">自动（优先在线接口）</option>
+                  <option value="randomuser">RandomUser</option>
+                  <option value="namefake">NameFake</option>
+                  <option value="fakerapi">FakerAPI</option>
+                  <option value="local">本地词库</option>
+                </select>
+                <svg class="select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="6 9 12 15 18 9"></polyline>
                 </svg>
-                <span>{{ englishNameLoading ? '生成中…' : '生成英文名与账号' }}</span>
-              </button>
-              <p class="action-note">在线接口不可用时自动切换至本地词库，按空格键可快速刷新。</p>
-            </div>
-          </template>
-
-          <template v-else>
-            <div class="controls-split">
-              <div class="control-block">
-                <div class="control-header">
-                  <label for="username-length" class="control-title">用户名长度</label>
-                  <output for="username-length" class="length-readout">{{ usernameLength }} 位</output>
-                </div>
-                <div class="slider-wrap">
-                  <input id="username-length" type="range" class="range-slider" v-model.number="usernameLength" min="4"
-                    max="16" :style="usernameSliderStyle">
-                  <div class="range-scale" aria-hidden="true">
-                    <span>4</span>
-                    <span>10</span>
-                    <span>16</span>
-                  </div>
-                </div>
               </div>
+            </div>
+          </div>
 
-              <div class="control-block">
-                <div class="control-header">
-                  <span class="control-title">字符规则</span>
-                  <span class="control-sub">首位保持小写字母</span>
-                </div>
-                <div class="switch-grid is-single">
-                  <label class="switch-row">
-                    <span class="switch-text">
-                      <span class="switch-name">包含数字</span>
-                      <span class="switch-hint">a-z 与 0-9 混合</span>
-                    </span>
-                    <input type="checkbox" role="switch" class="switch-input" v-model="usernameIncludeNumbers">
-                    <span class="switch-track" aria-hidden="true"></span>
-                  </label>
+          <div v-else class="controls-split">
+            <div class="control-block">
+              <div class="control-header">
+                <label for="username-length" class="control-title">用户名长度</label>
+                <output for="username-length" class="length-readout">{{ usernameLength }} 位</output>
+              </div>
+              <div class="slider-wrap">
+                <input id="username-length" type="range" class="range-slider" v-model.number="usernameLength" min="4"
+                  max="16" :style="usernameSliderStyle">
+                <div class="range-scale" aria-hidden="true">
+                  <span>4</span>
+                  <span>10</span>
+                  <span>16</span>
                 </div>
               </div>
             </div>
 
-            <div class="action-bar">
-              <button type="button" class="primary-cta" @click="generateUsername(true)">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"
-                  stroke-linejoin="round" aria-hidden="true">
-                  <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
-                  <polyline points="21 3 21 9 15 9"></polyline>
-                </svg>
-                <span>生成用户名</span>
-              </button>
-              <p class="action-note">由小写字母与可选数字组成，兼容各类网站账号与系统命名规范。</p>
+            <div class="control-block">
+              <div class="control-header">
+                <span class="control-title">字符规则</span>
+                <span class="control-sub">首位保持小写字母</span>
+              </div>
+              <div class="switch-grid is-single">
+                <label class="switch-row">
+                  <span class="switch-text">
+                    <span class="switch-name">包含数字</span>
+                    <span class="switch-hint">a-z 与 0-9 混合</span>
+                  </span>
+                  <input type="checkbox" role="switch" class="switch-input" v-model="usernameIncludeNumbers">
+                  <span class="switch-track" aria-hidden="true"></span>
+                </label>
+              </div>
             </div>
-          </template>
+          </div>
         </div>
       </section>
 
@@ -1692,7 +1723,7 @@
           </div>
         </div>
 
-        <div class="action-bar is-compact">
+        <div class="action-bar">
           <button type="button" class="primary-cta" @click="generatePin(true)">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"
               stroke-linejoin="round" aria-hidden="true">
@@ -1734,7 +1765,7 @@
           </div>
         </div>
 
-        <div class="action-bar is-compact">
+        <div class="action-bar">
           <button type="button" class="primary-cta" @click="generatePort(true)">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"
               stroke-linejoin="round" aria-hidden="true">
@@ -1776,6 +1807,18 @@
           </div>
         </div>
 
+        <div class="action-bar">
+          <button type="button" class="primary-cta" @click="generateMac(true)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"
+              stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
+              <polyline points="21 3 21 9 15 9"></polyline>
+            </svg>
+            <span>生成 MAC 地址</span>
+          </button>
+          <p class="action-note">首字节保持偶数位，符合标准单播 MAC 规范。</p>
+        </div>
+
         <div class="controls-panel">
           <div class="controls-two-col">
             <div class="control-block">
@@ -1811,18 +1854,6 @@
                 </label>
               </div>
             </div>
-          </div>
-
-          <div class="action-bar">
-            <button type="button" class="primary-cta" @click="generateMac(true)">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"
-                stroke-linejoin="round" aria-hidden="true">
-                <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
-                <polyline points="21 3 21 9 15 9"></polyline>
-              </svg>
-              <span>生成 MAC 地址</span>
-            </button>
-            <p class="action-note">首字节保持偶数位，符合标准单播 MAC 规范。</p>
           </div>
         </div>
       </section>
