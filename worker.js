@@ -85,7 +85,13 @@ const buildUpstreamError = (error) =>
         { status: 502 }
       )
 
-const extractFakerName = (record) => ({
+const cleanUsername = (value) => {
+  if (typeof value !== 'string') return undefined
+  const trimmed = value.trim()
+  return trimmed ? trimmed : undefined
+}
+
+const extractFakerUser = (record) => ({
   first:
     record?.firstname ||
     record?.first_name ||
@@ -97,7 +103,12 @@ const extractFakerName = (record) => ({
     record?.last_name ||
     record?.last ||
     record?.name?.last ||
-    record?.name?.lastname
+    record?.name?.lastname,
+  username: cleanUsername(
+    record?.username ||
+    record?.user_name ||
+    record?.login?.username
+  )
 })
 
 async function handleNameFake(request, url) {
@@ -109,13 +120,17 @@ async function handleNameFake(request, url) {
 
   try {
     const upstreamJson = await fetchUpstreamJson(upstreamUrl)
+    const username = cleanUsername(upstreamJson?.username || upstreamJson?.email_u)
     const first =
       upstreamJson?.first_name || upstreamJson?.firstname || upstreamJson?.first
     const last =
       upstreamJson?.last_name || upstreamJson?.lastname || upstreamJson?.last
 
     if (first && last) {
-      return jsonResponse({ first, last, provider: 'namefake' }, { status: 200 })
+      return jsonResponse(
+        { first, last, ...(username ? { username } : {}), provider: 'namefake' },
+        { status: 200 }
+      )
     }
 
     const full = upstreamJson?.name
@@ -123,7 +138,12 @@ async function handleNameFake(request, url) {
       const parts = full.trim().split(/\s+/).filter(Boolean)
       if (parts.length >= 2) {
         return jsonResponse(
-          { first: parts[0], last: parts[parts.length - 1], provider: 'namefake' },
+          {
+            first: parts[0],
+            last: parts[parts.length - 1],
+            ...(username ? { username } : {}),
+            provider: 'namefake'
+          },
           { status: 200 }
         )
       }
@@ -140,17 +160,21 @@ async function handleRandomUser(request, url) {
   if (methodRes) return methodRes
 
   const gender = parseGender(url.searchParams.get('gender'))
-  const upstreamUrl = `https://randomuser.me/api/?inc=name&noinfo&nat=us&gender=${encodeURIComponent(gender)}`
+  const upstreamUrl = `https://randomuser.me/api/?inc=name,login&noinfo&nat=us&gender=${encodeURIComponent(gender)}`
 
   try {
     const upstreamJson = await fetchUpstreamJson(upstreamUrl)
-    const name = upstreamJson?.results?.[0]?.name
-    const first = name?.first
-    const last = name?.last
+    const entry = upstreamJson?.results?.[0]
+    const first = entry?.name?.first
+    const last = entry?.name?.last
+    const username = cleanUsername(entry?.login?.username)
     if (!first || !last) {
       return jsonResponse({ error: 'Invalid Upstream Response' }, { status: 502 })
     }
-    return jsonResponse({ first, last, provider: 'randomuser' }, { status: 200 })
+    return jsonResponse(
+      { first, last, ...(username ? { username } : {}), provider: 'randomuser' },
+      { status: 200 }
+    )
   } catch (error) {
     return buildUpstreamError(error)
   }
@@ -161,7 +185,7 @@ async function handleFakerApi(request, url) {
   if (methodRes) return methodRes
 
   const gender = parseGender(url.searchParams.get('gender'))
-  const upstreamUrl = `https://fakerapi.it/api/v2/persons?_quantity=1&_locale=en_US&_gender=${encodeURIComponent(gender)}`
+  const upstreamUrl = `https://fakerapi.it/api/v2/users?_quantity=1&_locale=en_US&_gender=${encodeURIComponent(gender)}`
 
   try {
     const upstreamJson = await fetchUpstreamJson(upstreamUrl)
@@ -170,11 +194,14 @@ async function handleFakerApi(request, url) {
       upstreamJson?.data ||
       upstreamJson?.results?.[0] ||
       upstreamJson?.result
-    const { first, last } = extractFakerName(record)
+    const { first, last, username } = extractFakerUser(record)
     if (!first || !last) {
       return jsonResponse({ error: 'Invalid Upstream Response' }, { status: 502 })
     }
-    return jsonResponse({ first, last, provider: 'fakerapi' }, { status: 200 })
+    return jsonResponse(
+      { first, last, ...(username ? { username } : {}), provider: 'fakerapi' },
+      { status: 200 }
+    )
   } catch (error) {
     return buildUpstreamError(error)
   }

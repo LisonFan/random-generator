@@ -306,6 +306,10 @@
       padding: 28px 32px;
     }
 
+    .output-band.is-compact {
+      padding: 14px 32px;
+    }
+
     .output-band + .output-band {
       border-top: 1px solid var(--stage-rule);
     }
@@ -316,6 +320,10 @@
       justify-content: space-between;
       gap: 16px;
       margin-bottom: 14px;
+    }
+
+    .output-band.is-compact .output-meta {
+      margin-bottom: 6px;
     }
 
     .output-caption {
@@ -771,8 +779,8 @@
 
     /* Action bar with single primary CTA */
     .action-bar {
-      margin-top: 32px;
-      padding-top: 24px;
+      margin-top: 24px;
+      padding-top: 20px;
       border-top: 1px solid var(--rule);
       display: flex;
       align-items: center;
@@ -1019,6 +1027,10 @@
 
       .output-band {
         padding: 22px 20px;
+      }
+
+      .output-band.is-compact {
+        padding: 18px 20px;
       }
 
       .output-meta {
@@ -1417,70 +1429,11 @@
         </div>
       </section>
 
-      <!-- 随机用户名 -->
-      <section v-if="tab === 'username'" aria-label="随机用户名工作区">
-        <div class="output-stage">
-          <div class="output-band">
-            <div class="output-meta">
-              <span class="output-caption">随机用户名</span>
-              <span class="output-caption">{{ usernameLength }} 位小写字母</span>
-            </div>
-            <div class="output-main">
-              <div class="output-value" :class="{ 'is-pulse': pulseKey === 'username' }" aria-live="polite"
-                title="点击复制用户名" @click="copy(username, 'username')">
-                {{ username || '点击生成' }}
-              </div>
-              <button type="button" class="copy-action" @click="copy(username, 'username')" :disabled="!username">
-                <svg v-if="copiedKey === 'username'" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                  stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <polyline points="20 6 9 17 4 12"></polyline>
-                </svg>
-                <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <rect x="9" y="9" width="13" height="13" rx="2"></rect>
-                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-                </svg>
-                <span>{{ copiedKey === 'username' ? '已复制' : '复制' }}</span>
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <div class="controls-panel">
-          <div class="control-block">
-            <div class="control-header">
-              <label for="username-length" class="control-title">用户名长度</label>
-              <output for="username-length" class="length-readout">{{ usernameLength }} 位</output>
-            </div>
-            <div class="slider-wrap">
-              <input id="username-length" type="range" class="range-slider" v-model.number="usernameLength" min="4"
-                max="16" :style="usernameSliderStyle">
-              <div class="range-scale" aria-hidden="true">
-                <span>4</span>
-                <span>10</span>
-                <span>16</span>
-              </div>
-            </div>
-          </div>
-
-          <div class="action-bar">
-            <button type="button" class="primary-cta" @click="generateUsername(true)">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"
-                stroke-linejoin="round" aria-hidden="true">
-                <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
-                <polyline points="21 3 21 9 15 9"></polyline>
-              </svg>
-              <span>生成用户名</span>
-            </button>
-            <p class="action-note">仅由 a-z 纯小写字母组成，兼容各类注册表单限制。</p>
-          </div>
-        </div>
-      </section>
-
-      <!-- 英文名 -->
-      <section v-if="tab === 'englishName'" aria-label="英文名生成器工作区">
-        <div class="output-stage">
-          <div class="output-band">
+      <!-- 用户名与英文名 -->
+      <section v-if="tab === 'username'" aria-label="用户名与英文名工作区">
+        <!-- 模式 1 输出: 英文名与接口用户名 -->
+        <div v-if="usernameMode === 'profile'" class="output-stage">
+          <div class="output-band is-compact">
             <div class="output-meta">
               <span class="output-caption">标准全名</span>
               <span class="output-caption">当前来源：{{ englishNameProviderText }}</span>
@@ -1507,15 +1460,15 @@
             </div>
           </div>
 
-          <div class="output-band">
+          <div class="output-band is-compact">
             <div class="output-meta">
-              <span class="output-caption">账号格式</span>
-              <span class="output-caption">小写点分形式</span>
+              <span class="output-caption">点分格式</span>
+              <span class="output-caption">小写点分账号</span>
             </div>
             <div class="output-main">
               <div class="output-value"
                 :class="{ 'is-loading': englishNameLoading, 'is-pulse': pulseKey === 'englishName' }"
-                aria-live="polite" title="点击复制账号格式" @click="copy(englishDotName, 'englishDot')">
+                aria-live="polite" title="点击复制点分格式" @click="copy(englishDotName, 'englishDot')">
                 {{ englishDotNameDisplay }}
               </div>
               <button type="button" class="copy-action" @click="copy(englishDotName, 'englishDot')"
@@ -1533,57 +1486,180 @@
               </button>
             </div>
           </div>
+
+          <div class="output-band is-compact">
+            <div class="output-meta">
+              <span class="output-caption">随机用户名</span>
+              <span class="output-caption">{{ englishUsernameCaption }}</span>
+            </div>
+            <div class="output-main">
+              <div class="output-value"
+                :class="{ 'is-loading': englishNameLoading, 'is-pulse': pulseKey === 'englishName' }"
+                aria-live="polite" title="点击复制随机用户名" @click="copy(englishUsername, 'englishHandle')">
+                {{ englishUsernameDisplay }}
+              </div>
+              <button type="button" class="copy-action" @click="copy(englishUsername, 'englishHandle')"
+                :disabled="!englishUsername || englishNameLoading">
+                <svg v-if="copiedKey === 'englishHandle'" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+                <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                </svg>
+                <span>{{ copiedKey === 'englishHandle' ? '已复制' : '复制' }}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 模式 2 输出: 随机字母用户名 -->
+        <div v-else class="output-stage">
+          <div class="output-band">
+            <div class="output-meta">
+              <span class="output-caption">随机用户名</span>
+              <span class="output-caption">{{ usernameLength }} 位{{ usernameIncludeNumbers ? '小写字母与数字' : '纯小写字母' }}</span>
+            </div>
+            <div class="output-main">
+              <div class="output-value" :class="{ 'is-pulse': pulseKey === 'username' }" title="点击复制用户名"
+                @click="copy(username, 'username')">
+                <span class="sr-only" aria-live="polite">{{ username || '点击生成' }}</span>
+                <span v-if="username" aria-hidden="true"><span v-for="(token, index) in usernameTokens"
+                    :key="index" :class="token.cls">{{ token.ch }}</span></span>
+                <span v-else aria-hidden="true">点击生成</span>
+              </div>
+              <button type="button" class="copy-action" @click="copy(username, 'username')" :disabled="!username">
+                <svg v-if="copiedKey === 'username'" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+                <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                </svg>
+                <span>{{ copiedKey === 'username' ? '已复制' : '复制' }}</span>
+              </button>
+            </div>
+          </div>
         </div>
 
         <div class="controls-panel">
-          <div class="controls-two-col">
-            <div class="control-block">
-              <div class="control-header">
-                <span class="control-title" id="gender-label">性别</span>
+          <div class="mode-bar">
+            <div class="segmented" role="radiogroup" aria-label="用户名生成模式">
+              <label class="segmented-option" :class="{ active: usernameMode === 'profile' }">
+                <input type="radio" name="username-mode" value="profile" v-model="usernameMode">
+                <span>英文名与账号</span>
+              </label>
+              <label class="segmented-option" :class="{ active: usernameMode === 'random' }">
+                <input type="radio" name="username-mode" value="random" v-model="usernameMode">
+                <span>随机字母</span>
+              </label>
+            </div>
+          </div>
+
+          <template v-if="usernameMode === 'profile'">
+            <div class="controls-two-col">
+              <div class="control-block">
+                <div class="control-header">
+                  <span class="control-title" id="gender-label">性别</span>
+                </div>
+                <div class="segmented" role="radiogroup" aria-labelledby="gender-label">
+                  <label class="segmented-option" :class="{ active: englishGender === 'male' }">
+                    <input type="radio" name="english-gender" value="male" v-model="englishGender">
+                    <span>男</span>
+                  </label>
+                  <label class="segmented-option" :class="{ active: englishGender === 'female' }">
+                    <input type="radio" name="english-gender" value="female" v-model="englishGender">
+                    <span>女</span>
+                  </label>
+                </div>
               </div>
-              <div class="segmented" role="radiogroup" aria-labelledby="gender-label">
-                <label class="segmented-option" :class="{ active: englishGender === 'male' }">
-                  <input type="radio" name="english-gender" value="male" v-model="englishGender">
-                  <span>男</span>
-                </label>
-                <label class="segmented-option" :class="{ active: englishGender === 'female' }">
-                  <input type="radio" name="english-gender" value="female" v-model="englishGender">
-                  <span>女</span>
-                </label>
+
+              <div class="control-block">
+                <div class="control-header">
+                  <label for="english-source" class="control-title">数据来源</label>
+                </div>
+                <div class="select-wrap">
+                  <select id="english-source" v-model="englishSource" class="select-input">
+                    <option value="auto">自动（优先在线接口）</option>
+                    <option value="randomuser">RandomUser</option>
+                    <option value="namefake">NameFake</option>
+                    <option value="fakerapi">FakerAPI</option>
+                    <option value="local">本地词库</option>
+                  </select>
+                  <svg class="select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="6 9 12 15 18 9"></polyline>
+                  </svg>
+                </div>
               </div>
             </div>
 
-            <div class="control-block">
-              <div class="control-header">
-                <label for="english-source" class="control-title">数据来源</label>
-              </div>
-              <div class="select-wrap">
-                <select id="english-source" v-model="englishSource" class="select-input">
-                  <option value="auto">自动（优先在线接口）</option>
-                  <option value="randomuser">RandomUser</option>
-                  <option value="namefake">NameFake</option>
-                  <option value="fakerapi">FakerAPI</option>
-                  <option value="local">本地词库</option>
-                </select>
-                <svg class="select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <polyline points="6 9 12 15 18 9"></polyline>
+            <div class="action-bar">
+              <button type="button" class="primary-cta" @click="generateEnglishName(true)"
+                :disabled="englishNameLoading">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"
+                  stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
+                  <polyline points="21 3 21 9 15 9"></polyline>
                 </svg>
+                <span>{{ englishNameLoading ? '生成中…' : '生成英文名与账号' }}</span>
+              </button>
+              <p class="action-note">在线接口不可用时自动切换至本地词库，按空格键可快速刷新。</p>
+            </div>
+          </template>
+
+          <template v-else>
+            <div class="controls-split">
+              <div class="control-block">
+                <div class="control-header">
+                  <label for="username-length" class="control-title">用户名长度</label>
+                  <output for="username-length" class="length-readout">{{ usernameLength }} 位</output>
+                </div>
+                <div class="slider-wrap">
+                  <input id="username-length" type="range" class="range-slider" v-model.number="usernameLength" min="4"
+                    max="16" :style="usernameSliderStyle">
+                  <div class="range-scale" aria-hidden="true">
+                    <span>4</span>
+                    <span>10</span>
+                    <span>16</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="control-block">
+                <div class="control-header">
+                  <span class="control-title">字符规则</span>
+                  <span class="control-sub">首位保持小写字母</span>
+                </div>
+                <div class="switch-grid is-single">
+                  <label class="switch-row">
+                    <span class="switch-text">
+                      <span class="switch-name">包含数字</span>
+                      <span class="switch-hint">a-z 与 0-9 混合</span>
+                    </span>
+                    <input type="checkbox" role="switch" class="switch-input" v-model="usernameIncludeNumbers">
+                    <span class="switch-track" aria-hidden="true"></span>
+                  </label>
+                </div>
               </div>
             </div>
-          </div>
 
-          <div class="action-bar">
-            <button type="button" class="primary-cta" @click="generateEnglishName(true)" :disabled="englishNameLoading">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"
-                stroke-linejoin="round" aria-hidden="true">
-                <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
-                <polyline points="21 3 21 9 15 9"></polyline>
-              </svg>
-              <span>{{ englishNameLoading ? '生成中…' : '生成英文名' }}</span>
-            </button>
-            <p class="action-note">在线接口不可用时自动切换至本地词库。</p>
-          </div>
+            <div class="action-bar">
+              <button type="button" class="primary-cta" @click="generateUsername(true)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"
+                  stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
+                  <polyline points="21 3 21 9 15 9"></polyline>
+                </svg>
+                <span>生成用户名</span>
+              </button>
+              <p class="action-note">由小写字母与可选数字组成，兼容各类网站账号与系统命名规范。</p>
+            </div>
+          </template>
         </div>
       </section>
 
@@ -1783,6 +1859,7 @@
     import {
       randomUint32n,
       pickRandom,
+      sampleUniformConstrained,
       generateRandomPassword,
       generatePassphrase,
       generateGroupedPassword,
@@ -1794,7 +1871,6 @@
     const NAV_ITEMS = [
       { id: 'password', label: '密码' },
       { id: 'username', label: '用户名' },
-      { id: 'englishName', label: '英文名' },
       { id: 'pin', label: '数字密码' },
       { id: 'port', label: '端口' },
       { id: 'mac', label: 'MAC 地址' }
@@ -1806,12 +1882,8 @@
         description: '基于 Web Crypto 加密随机源与无偏拒绝采样，支持随机字符、助记短语与分段强密码。'
       },
       username: {
-        title: '随机用户名',
-        description: '生成简洁的小写字母用户名，自由设定字符长度。'
-      },
-      englishName: {
-        title: '英文名生成器',
-        description: '同步获得标准英文全名与点分小写账号格式，支持按性别与来源切换。'
+        title: '用户名与英文名',
+        description: '同步获取英文全名、点分账号与接口原生用户名，或按指定长度生成随机字母账号。'
       },
       pin: {
         title: '六位数字密码',
@@ -1871,12 +1943,16 @@
         const navItems = NAV_ITEMS
         const tab = ref('password')
         const passwordMode = ref('random')
+        const usernameMode = ref('profile')
         const customPassword = ref('')
         const passwordEntropyBits = ref(0)
         const pinPassword = ref('')
         const randomPort = ref('')
         const username = ref('')
+        const usernameIncludeNumbers = ref(false)
         const englishNameParts = ref(null)
+        const englishUsername = ref('')
+        const englishUsernameFromApi = ref(false)
         const englishGender = ref('male')
         const englishSource = ref('auto')
         const englishNameLoading = ref(false)
@@ -1982,6 +2058,13 @@
           })
         )
 
+        const usernameTokens = computed(() =>
+          Array.from(username.value || '').map((ch) => ({
+            ch,
+            cls: /[0-9]/.test(ch) ? 'token-digit' : 'token-letter'
+          }))
+        )
+
         const normalizeNameSegment = (value) =>
           String(value || '')
             .normalize('NFKD')
@@ -2002,6 +2085,17 @@
           }
 
           return `${cleanFirst} ${cleanLast}`
+        }
+
+        const buildLocalHandle = (first, last) => {
+          const firstSeg = normalizeNameSegment(first) || 'user'
+          const lastSeg = normalizeNameSegment(last) || 'name'
+          const num2 = 10 + randomUint32n(90)
+          const num3 = 100 + randomUint32n(900)
+          const pattern = randomUint32n(3)
+          if (pattern === 0) return `${firstSeg[0]}${lastSeg}${num2}`
+          if (pattern === 1) return `${firstSeg}_${lastSeg.slice(0, 4)}${num2}`
+          return `${firstSeg}${num3}`
         }
 
         const englishFullName = computed(() =>
@@ -2109,19 +2203,28 @@
         }
 
         const generateUsername = (logHistory = false) => {
-          const chars = 'abcdefghijklmnopqrstuvwxyz'
-          let result = ''
-          for (let i = 0; i < usernameLength.value; i++) {
-            result += pickRandom(chars)
+          const letters = 'abcdefghijklmnopqrstuvwxyz'
+          if (usernameIncludeNumbers.value) {
+            const { password } = sampleUniformConstrained(
+              usernameLength.value,
+              [letters, '0123456789'],
+              1
+            )
+            username.value = password
+          } else {
+            let result = ''
+            for (let i = 0; i < usernameLength.value; i++) {
+              result += pickRandom(letters)
+            }
+            username.value = result
           }
-          username.value = result
           if (logHistory) {
             triggerPulse('username')
-            recordHistory('用户名', username.value)
+            recordHistory('随机用户名', username.value)
           }
         }
 
-        watch(usernameLength, () => {
+        watch([usernameLength, usernameIncludeNumbers], () => {
           generateUsername(false)
           triggerPulse('username')
         })
@@ -2136,6 +2239,15 @@
           return englishDotName.value || '点击生成'
         })
 
+        const englishUsernameDisplay = computed(() => {
+          if (englishNameLoading.value) return '生成中…'
+          return englishUsername.value || '点击生成'
+        })
+
+        const englishUsernameCaption = computed(() =>
+          englishUsernameFromApi.value ? '接口原生用户名' : '本地规则生成'
+        )
+
         const englishNameProviderText = computed(() => {
           const map = {
             randomuser: 'RandomUser',
@@ -2149,34 +2261,29 @@
         const getEnglishNameFromLocal = (gender) => {
           const first = pickRandom(ENGLISH_NAME_DATA.first[gender])
           const last = pickRandom(ENGLISH_NAME_DATA.last)
-          return { first, last, provider: 'local' }
+          return {
+            first,
+            last,
+            username: buildLocalHandle(first, last),
+            usernameFromApi: false,
+            provider: 'local'
+          }
         }
 
-        const getEnglishNameFromRandomUser = async (gender) => {
-          const url = `/api/randomuser?gender=${encodeURIComponent(gender)}`
+        const fetchProfileFromApi = async (provider, gender) => {
+          const url = `/api/${provider}?gender=${encodeURIComponent(gender)}`
           const json = await fetchJson(url)
           const first = json?.first
           const last = json?.last
           if (!first || !last) throw new Error('Invalid response')
-          return { first, last, provider: 'randomuser' }
-        }
-
-        const getEnglishNameFromNameFake = async (gender) => {
-          const url = `/api/namefake?gender=${encodeURIComponent(gender)}`
-          const json = await fetchJson(url)
-          const first = json?.first
-          const last = json?.last
-          if (!first || !last) throw new Error('Invalid response')
-          return { first, last, provider: 'namefake' }
-        }
-
-        const getEnglishNameFromFakerApi = async (gender) => {
-          const url = `/api/fakerapi?gender=${encodeURIComponent(gender)}`
-          const json = await fetchJson(url)
-          const first = json?.first
-          const last = json?.last
-          if (!first || !last) throw new Error('Invalid response')
-          return { first, last, provider: 'fakerapi' }
+          const apiUsername = typeof json?.username === 'string' ? json.username.trim() : ''
+          return {
+            first,
+            last,
+            username: apiUsername || buildLocalHandle(first, last),
+            usernameFromApi: Boolean(apiUsername),
+            provider
+          }
         }
 
         let englishNameReq = 0
@@ -2197,23 +2304,27 @@
             for (const provider of order) {
               try {
                 const data =
-                  provider === 'randomuser'
-                    ? await getEnglishNameFromRandomUser(gender)
-                    : provider === 'namefake'
-                      ? await getEnglishNameFromNameFake(gender)
-                      : provider === 'fakerapi'
-                        ? await getEnglishNameFromFakerApi(gender)
-                        : getEnglishNameFromLocal(gender)
+                  provider === 'local'
+                    ? getEnglishNameFromLocal(gender)
+                    : await fetchProfileFromApi(provider, gender)
 
                 if (reqId !== englishNameReq) return
                 englishNameParts.value = { first: data.first, last: data.last }
+                englishUsername.value = data.username
+                englishUsernameFromApi.value = Boolean(data.usernameFromApi)
                 englishNameProvider.value = data.provider
                 if (logHistory) {
                   triggerPulse('englishName')
                   recordHistory('英文名', formatEnglishName(data, 'full'), true)
                 }
-                if (source === 'namefake' && data.provider !== 'namefake') {
-                  toast('NameFake 获取失败，已回退本地')
+                if (source !== 'auto' && source !== 'local' && data.provider !== source) {
+                  const sourceLabel =
+                    source === 'randomuser'
+                      ? 'RandomUser'
+                      : source === 'namefake'
+                        ? 'NameFake'
+                        : 'FakerAPI'
+                  toast(`${sourceLabel} 获取失败，已回退本地`)
                 }
                 return
               } catch {
@@ -2319,9 +2430,13 @@
           if (target && ['INPUT', 'SELECT', 'TEXTAREA', 'BUTTON', 'A'].includes(target.tagName)) return
           event.preventDefault()
           if (tab.value === 'password') generateCustom(true)
-          else if (tab.value === 'username') generateUsername(true)
-          else if (tab.value === 'englishName' && !englishNameLoading.value) generateEnglishName(true)
-          else if (tab.value === 'pin') generatePin(true)
+          else if (tab.value === 'username') {
+            if (usernameMode.value === 'profile') {
+              if (!englishNameLoading.value) generateEnglishName(true)
+            } else {
+              generateUsername(true)
+            }
+          } else if (tab.value === 'pin') generatePin(true)
           else if (tab.value === 'port') generatePort(true)
           else if (tab.value === 'mac') generateMac(true)
         }
@@ -2343,9 +2458,11 @@
 
         return {
           navItems, tab, activeTool, passwordMode, passwordModeCaption, passwordModeNote,
-          customPassword, passwordEntropyBits, passwordTokens, pinPassword, randomPort, username,
-          englishFullName, englishDotName, englishGender, englishSource,
-          englishNameLoading, englishFullNameDisplay, englishDotNameDisplay, englishNameProviderText,
+          usernameMode, customPassword, passwordEntropyBits, passwordTokens,
+          pinPassword, randomPort, username, usernameTokens, usernameIncludeNumbers,
+          englishFullName, englishDotName, englishUsername, englishGender, englishSource,
+          englishNameLoading, englishFullNameDisplay, englishDotNameDisplay,
+          englishUsernameDisplay, englishUsernameCaption, englishNameProviderText,
           macAddress, macFormat, macCase, formattedMac, length, usernameLength,
           options, phraseOptions, groupedOptions,
           passwordSliderStyle, phraseSliderStyle, usernameSliderStyle,
