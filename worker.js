@@ -207,10 +207,28 @@ async function handleFakerApi(request, url) {
   }
 }
 
-function assetRequestForIndex(request, url) {
+const APPLE_TOUCH_ICON_RE = /^\/apple-touch-icon(?:-[^/]+)?\.png$/i
+
+function assetRequestForPath(request, url, pathname) {
   const nextUrl = new URL(url)
-  nextUrl.pathname = '/index.html'
+  nextUrl.pathname = pathname
+  nextUrl.search = ''
   return new Request(nextUrl.toString(), request)
+}
+
+async function handleAppleTouchIcon(request, url, env) {
+  const assetRes = await env.ASSETS.fetch(
+    assetRequestForPath(request, url, '/apple-touch-icon.png')
+  )
+  if (!assetRes.ok) return assetRes
+  const headers = new Headers(assetRes.headers)
+  headers.set('Content-Type', 'image/png')
+  headers.set('Cache-Control', 'public, max-age=604800')
+  return new Response(request.method === 'HEAD' ? null : assetRes.body, {
+    status: assetRes.status,
+    statusText: assetRes.statusText,
+    headers
+  })
 }
 
 export default {
@@ -231,13 +249,20 @@ export default {
       return new Response(null, { status: 204, headers: corsHeaders })
     }
 
+    if (
+      (request.method === 'GET' || request.method === 'HEAD') &&
+      APPLE_TOUCH_ICON_RE.test(url.pathname)
+    ) {
+      return handleAppleTouchIcon(request, url, env)
+    }
+
     if (url.pathname === '/') {
-      return env.ASSETS.fetch(assetRequestForIndex(request, url))
+      return env.ASSETS.fetch(assetRequestForPath(request, url, '/index.html'))
     }
 
     const assetRes = await env.ASSETS.fetch(request)
     if (assetRes.status === 404 && !url.pathname.includes('.')) {
-      return env.ASSETS.fetch(assetRequestForIndex(request, url))
+      return env.ASSETS.fetch(assetRequestForPath(request, url, '/index.html'))
     }
     return assetRes
   }
